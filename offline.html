@@ -1,0 +1,2010 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5d3b">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Pickleball Zero (offline)</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwYjVkM2IiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIxOCIgZmlsbD0iI2Q5ZjI0YSIvPjxnIGZpbGw9IiMwYjVkM2IiPjxjaXJjbGUgY3g9IjI2IiBjeT0iMjUiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjM4IiBjeT0iMjUiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjI2IiBjeT0iMzkiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjM4IiBjeT0iMzkiIHI9IjIuNiIvPjwvZz48L3N2Zz4K" type="image/svg+xml">
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--ink:#0d1b14;--muted:#4a5a51;--line:#c9d3cc;--brand:#0b5d3b;--brand2:#0e7a4d;--accent:#d9f24a;--warn:#b54708;--warnbg:#fff4e5;--bad:#b42318;--ok:#067647;--t1:#1849a9;--t2:#a3360f;--chip:#e7ede9}
+[data-theme=dark]{--bg:#0c1210;--card:#16201b;--ink:#f2f7f4;--muted:#a9bab0;--line:#2d3b34;--brand:#3ccf8e;--brand2:#5fe0a5;--accent:#d9f24a;--warn:#fdb022;--warnbg:#2b2112;--bad:#f97066;--ok:#47cd89;--t1:#84adff;--t2:#fdac74;--chip:#22302a}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--brand)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0b5d3b;color:#fff}
+.brand{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:800;font-size:18px;white-space:nowrap}
+.sessname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9;font-size:15px}
+.live{display:flex;align-items:center;gap:5px;font-size:13px}.live i{width:10px;height:10px;border-radius:50%;background:#999;display:inline-block}.live.on i{background:var(--accent)}.live.off i{background:#f97066}
+.icon-btn{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:10px;min-width:40px;min-height:40px;font-size:18px}
+main{max-width:1100px;margin:0 auto;padding:12px 12px 80px}
+.pad{padding:16px}.muted{color:var(--muted)}.small{font-size:14px}
+h1{font-size:26px;margin:8px 0 12px}h2{font-size:21px;margin:18px 0 8px}h3{font-size:18px;margin:12px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 16px;border-radius:12px;border:2px solid var(--brand);background:var(--brand);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+[data-theme=dark] .btn{color:#06130d}
+.btn.sec{background:transparent;color:var(--brand)}.btn.warn{background:var(--warn);border-color:var(--warn);color:#fff}.btn.bad{background:transparent;color:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:15px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 10px;padding-bottom:4px}
+.tabs button{flex:0 0 auto;min-height:44px;padding:8px 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;min-height:46px;padding:8px 10px;max-width:100%}
+textarea{width:100%;min-height:120px}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px}label.chk input{width:24px;height:24px;min-height:0}
+.courts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.court{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;position:relative}
+.court.done{border-color:var(--ok)}.court.mine{outline:4px solid var(--accent);outline-offset:-1px}
+.court .cn{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.court .cn b{font-size:26px;color:var(--ink);letter-spacing:0}
+.team{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:20px;font-weight:700;padding:6px 0}
+.team .nm{min-width:0}.team.t1 .nm{color:var(--t1)}.team.t2 .nm{color:var(--t2)}
+.team .sc{font-size:30px;font-weight:900;min-width:44px;text-align:right}.team.win .sc::after{content:" ✓";font-size:18px;color:var(--ok)}
+.vs{font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--chip);font-size:13px;font-weight:700}
+.pill.gold{background:#f5c542;color:#3a2a00}.pill.bronze{background:#c98a4b;color:#2c1600}.pill.ok{background:var(--ok);color:#fff}.pill.warn{background:var(--warn);color:#fff}
+.sitting{background:var(--warnbg);border:2px dashed var(--warn);border-radius:14px;padding:10px 12px;margin:10px 0;font-weight:700}
+.warnbox{background:var(--warnbg);border-left:5px solid var(--warn);padding:10px 12px;border-radius:8px;margin:8px 0}
+.mycard{background:var(--brand);color:#fff;border-radius:16px;padding:14px;margin:10px 0}
+[data-theme=dark] .mycard{color:#06130d}
+.mycard .big{font-size:26px;font-weight:900}.mycard .btn{background:#fff;color:#0b5d3b;border-color:#fff}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}th:nth-child(2),td:nth-child(2){text-align:left}th{font-size:13px;color:var(--muted);text-transform:uppercase}
+.tablewrap{overflow-x:auto}
+.plist .pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.plist .pl.out{opacity:.55}.plist .pl input.nm{flex:1;min-width:120px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:10px;overflow:hidden}.seg button{min-width:42px;min-height:42px;border:0;background:var(--card);color:var(--ink);font:inherit;font-weight:800}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px}.cgrid button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:18px}.cgrid button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+[hidden]{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal>.sheet{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px;max-height:92vh;overflow:auto}
+@media(min-width:700px){.modal{align-items:center}.modal>.sheet{border-radius:18px}}
+.scorer{display:grid;grid-template-columns:1fr;gap:12px}.scorer .side{border:2px solid var(--line);border-radius:14px;padding:10px}
+.scorer .side .nm{font-weight:800;font-size:18px}.stepper{display:flex;align-items:center;gap:10px;margin-top:6px}
+.stepper button{width:60px;height:60px;border-radius:14px;border:2px solid var(--line);background:var(--chip);color:var(--ink);font-size:30px;font-weight:900}
+.stepper input{width:90px;height:60px;font-size:32px;font-weight:900;text-align:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:92vw}
+.toast.show{opacity:1}
+.timer{font-variant-numeric:tabular-nums;font-weight:900}.timer.over{color:var(--bad)}
+.qr{background:#fff;padding:10px;border-radius:12px;display:inline-block}.qr img{width:200px;height:200px;display:block}
+.copyrow{display:flex;gap:6px;align-items:center}.copyrow input{flex:1;min-width:0;font-size:14px}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;text-align:center;margin:10px 0}
+.podium div{border-radius:12px 12px 0 0;padding:10px;min-width:30%;font-weight:800}
+.podium .g{background:#f5c542;color:#3a2a00;min-height:170px}.podium .s{background:#c0c6cc;color:#1d2329;min-height:130px}.podium .b{background:#c98a4b;color:#2c1600;min-height:100px}
+.fair{display:inline-block;min-width:26px;text-align:center;border-radius:6px;font-weight:800}
+/* TV */
+body.tv{font-size:22px}body.tv main{max-width:none;padding:14px 24px}body.tv .team{font-size:34px}body.tv .team .sc{font-size:46px}body.tv .court .cn b{font-size:40px}
+body.tv .courts{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.tvgrid{display:grid;grid-template-columns:3fr 1fr;gap:20px}@media(max-width:900px){.tvgrid{grid-template-columns:1fr}}
+.next-mini .team{font-size:22px!important}
+@media print{.top,.tabs,.noprint,.btn{display:none!important}body{background:#fff;color:#000;font-size:12px}.card,.court{break-inside:avoid;border-color:#999}main{padding:0}}
+@media(max-width:420px){.courts{grid-template-columns:1fr}.team{font-size:18px}h1{font-size:22px}}
+
+.qr svg{width:100%;height:100%;display:block}
+
+/* File picker: visually hidden but still tappable via its label (works on iPad Safari). */
+.file-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+label.btn{margin:0}
+
+.score-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.score-chips button{min-width:56px;min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid var(--brand);background:var(--card);color:var(--brand);font:inherit;font-weight:800}
+.score-chips button[aria-pressed=true]{background:var(--brand);color:#fff}
+[data-theme=dark] .score-chips button[aria-pressed=true]{color:#06130d}
+.stepper button{font-size:22px}
+@media(max-width:420px){
+  .score-chips button{min-width:52px;min-height:38px}
+  .stepper button{width:52px;height:52px;font-size:20px}
+  .stepper input{width:76px;height:52px;font-size:28px}
+}
+
+.site-foot{max-width:1100px;margin:0 auto;padding:12px 12px 28px;font-size:14px;color:var(--muted)}
+.site-foot a{color:var(--muted);font-weight:700}
+body.tv .site-foot{padding:8px 24px}
+.terms-doc{max-width:720px;margin:0 auto;padding:16px 16px 80px}
+.terms-doc h1{font-size:28px;margin:8px 0 12px}
+.terms-doc h2{font-size:20px;margin:22px 0 8px}
+.terms-gate{z-index:40;background:rgba(0,0,0,.62)}
+.terms-gate .sheet{max-width:520px;width:100%;max-height:92vh;overflow:auto}
+.terms-summary p{margin:0 0 10px}
+.terms-full{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;max-height:40vh;overflow:auto}
+.terms-full h2{font-size:18px;margin:16px 0 6px}
+button.linkish{background:none;border:0;padding:0;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:44px}
+html.terms-locked,html.terms-locked body{overflow:hidden}
+@media(max-width:420px){
+  .terms-gate .sheet{padding:16px 14px 20px}
+}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/admin" aria-label="Pickleball Zero home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwYjVkM2IiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIxOCIgZmlsbD0iI2Q5ZjI0YSIvPjxnIGZpbGw9IiMwYjVkM2IiPjxjaXJjbGUgY3g9IjI2IiBjeT0iMjUiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjM4IiBjeT0iMjUiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjI2IiBjeT0iMzkiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjM4IiBjeT0iMzkiIHI9IjIuNiIvPjwvZz48L3N2Zz4K" alt="" width="28" height="28"> <span>Pickleball Zero</span></a>
+  <span id="sessname" class="sessname"></span>
+  <span id="live" class="live" title="Live connection"><i></i><b>Live</b></span>
+  <button id="theme" class="icon-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<main id="app"><p class="muted pad">Loading…</p></main>
+<div id="modal" class="modal" hidden></div>
+<footer class="site-foot noprint"><a href="#/terms">Terms</a></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+// Offline (single-device) adapter: same engine as the server, stored in this browser's localStorage.
+window.PL_LOCAL = true;
+(function () {
+  const KEY = 'pz-local-db';
+  const E = () => window.PLEngine;
+  const hexid = () => Array.from(crypto.getRandomValues(new Uint8Array(5))).map(b => b.toString(16).padStart(2, '0')).join('');
+  function db() { try { return JSON.parse(localStorage.getItem(KEY)) || { cur: null, sessions: {} }; } catch (e) { return { cur: null, sessions: {} }; } }
+  function saveDb(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { alert('Could not save on this device (storage full?). ' + e.message); } }
+  function ensure() { const d = db(); if (!d.cur || !d.sessions[d.cur]) { const s = E().newSessionObj(hexid(), 'local', 'Pickleball Zero', false); d.sessions[s.id] = { s, undo: [] }; d.cur = s.id; saveDb(d); } return d; }
+  const fail = (msg, status, current) => Object.assign(new Error(msg), { status, data: { error: msg, current } });
+  async function api(path, opts = {}) {
+    const d = ensure(); const body = opts.body ? JSON.parse(opts.body) : {};
+    if (path === '/api/sessions') {
+      const s = E().newSessionObj(hexid(), 'local', String(body.name || 'Pickleball Zero').replace(/[<>]/g, '').slice(0, 40), !!body.demo);
+      const o = body.copyFrom && d.sessions[body.copyFrom] && d.sessions[body.copyFrom].s;
+      if (o) { s.players = o.players.filter(x => !x.removed).map(x => ({ ...x, active: false })); s.teams = o.teams.slice(); s.courts = o.courts.slice(); s.settings = { ...o.settings }; }
+      if (body.importState && typeof body.importState === 'object') {
+        const inc = body.importState;
+        if (Array.isArray(inc.players)) s.players = inc.players;
+        if (Array.isArray(inc.teams)) s.teams = inc.teams;
+        if (Array.isArray(inc.courts)) s.courts = inc.courts;
+        if (Array.isArray(inc.rounds)) s.rounds = inc.rounds;
+        if (inc.settings && typeof inc.settings === 'object') s.settings = Object.assign({}, s.settings, inc.settings);
+        if (inc.nextMode) s.nextMode = inc.nextMode;
+        if (inc.medalFormat != null) s.medalFormat = inc.medalFormat;
+        if (Array.isArray(inc.log)) s.log = inc.log.slice(-300);
+        if (Array.isArray(inc.importNotes)) s.importNotes = inc.importNotes;
+        if (inc.name) s.name = String(inc.name).replace(/[<>]/g, '').slice(0, 40);
+        if (inc.ended) s.ended = true;
+        if (inc.endedAt) s.endedAt = inc.endedAt;
+      }
+      d.sessions[s.id] = { s, undo: [] }; d.cur = s.id; saveDb(d); return { id: s.id, key: 'local' };
+    }
+    const m = path.match(/^\/api\/s\/([a-f0-9]{10})(\/action)?$/);
+    if (!m || !d.sessions[m[1]]) throw fail('Session not found', 404);
+    const rec = d.sessions[m[1]], s = rec.s;
+    if (!m[2]) return E().publicView(s, true);
+    if (body.type === 'deleteSession') { delete d.sessions[m[1]]; d.cur = null; saveDb(d); return { ok: true }; }
+    if (body.type === 'undo') { if (!rec.undo.length) throw fail('Nothing to undo.', 400); const prev = rec.undo.pop(); prev.version = s.version + 1; rec.s = prev; saveDb(d); return E().publicView(prev, true); }
+    const snap = JSON.parse(JSON.stringify(s));
+    try { E().act(s, body, true); } catch (e) { throw fail(e.message, e.code || 400, e.current); }
+    rec.undo.push(snap); if (rec.undo.length > 20) rec.undo.shift();
+    s.version++; s.updatedAt = Date.now(); if (s.log.length > 300) s.log = s.log.slice(-300);
+    saveDb(d); return E().publicView(s, true);
+  }
+  function csv() { const d = ensure(); return E().csv(d.sessions[d.cur].s); }
+  window.PLLocal = { api, csv, currentId: () => ensure().cur };
+  document.addEventListener('DOMContentLoaded', () => {
+    const b = document.querySelector('.brand'); if (b) b.setAttribute('href', '#/admin');
+    const nav = document.createElement('nav'); nav.className = 'tabs noprint'; nav.style.cssText = 'max-width:1100px;margin:8px auto 0;padding:0 12px';
+    nav.innerHTML = '<a class="btn sec sm" href="#/admin">Organizer</a> <a class="btn sec sm" href="#/player">Player view</a> <a class="btn sec sm" href="#/tv">TV</a> <a class="btn sec sm" href="#/print">Print</a> <span class="pill" style="align-self:center">Offline · this device only</span>';
+    if (location.protocol !== 'file:') {
+      const a = document.createElement('a'); a.className = 'btn sec sm'; a.href = 'live/'; a.textContent = 'Multi-phone version';
+      nav.appendChild(document.createTextNode(' ')); nav.appendChild(a);
+    }
+    document.querySelector('main').before(nav);
+  });
+})();
+
+;
+'use strict';
+// Pickleball Zero scheduler: pure functions, no I/O.
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, rng) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const pk = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+
+// History from rounds that are done or playing (medal rounds excluded from sit fairness).
+function buildHistory(session, upToRoundIndex) {
+  const rounds = session.rounds.filter((r, i) => (upToRoundIndex == null || i < upToRoundIndex) && (r.status === 'done' || r.status === 'playing'));
+  const h = { partners: new Map(), opps: new Map(), played: new Map(), sits: new Map(), eff: new Map(), small: new Map(), rounds: 0 };
+  const inc = (m, k, v = 1) => m.set(k, (m.get(k) || 0) + v);
+  const allIds = session.players.map(p => p.id);
+  for (const r of rounds) {
+    if (r.type === 'medal') continue;
+    h.rounds++;
+    const playing = new Set();
+    for (const m of r.matches) {
+      const ids = [...m.t1, ...m.t2];
+      ids.forEach(id => { playing.add(id); inc(h.played, id); });
+      if (m.kind === 'doubles') {
+        inc(h.partners, pk(m.t1[0], m.t1[1])); inc(h.partners, pk(m.t2[0], m.t2[1]));
+      } else inc(h.small, m.t1[0]), m.t1.slice(1).concat(m.t2).forEach(id => inc(h.small, id));
+      for (const a of m.t1) for (const b of m.t2) inc(h.opps, pk(a, b));
+      if (m.kind === 'cutthroat') for (let i = 0; i < m.t1.length; i++) for (let j = i + 1; j < m.t1.length; j++) inc(h.opps, pk(m.t1[i], m.t1[j]));
+    }
+    (r.sitting || []).forEach(id => inc(h.sits, id));
+    // effective sits: any round not played (sat, absent, late) counts so late arrivals are not benched first
+    for (const id of allIds) if (!playing.has(id)) inc(h.eff, id);
+  }
+  return h;
+}
+
+function genderOf(players, id) { const p = players.find(x => x.id === id); return p ? (p.g || '') : ''; }
+
+function pairGenderCost(ga, gb) { if (!ga || !gb) return 0; return ga === gb ? 1 : 0; }
+
+// standings rank map id -> {rank, score}
+function rankPlayers(standings) { const m = new Map(); standings.forEach((s, i) => m.set(s.id, { rank: i + 1, s })); return m; }
+
+/**
+ * Generate one round.
+ * opts: { players (active, with g), teams [[a,b]] (both active), courts [nums], settings, history, mode:'regular'|'bonus', standings (for bonus), seed }
+ * returns { matches:[{court, kind, t1, t2}], sitting:[ids], notes:[] }
+ */
+function generateRound(opts) {
+  const { players, courts, settings = {}, history, mode = 'regular' } = opts;
+  const rng = mulberry32(opts.seed != null ? opts.seed : Math.floor(Math.random() * 2 ** 31));
+  const preferMixed = settings.preferMixed !== false;
+  const smallMode = settings.smallCourt || 'auto'; // auto | singles | off
+  const ids = players.map(p => p.id);
+  const idset = new Set(ids);
+  const teams = (opts.teams || []).filter(t => idset.has(t[0]) && idset.has(t[1]));
+  const inTeam = new Set(teams.flat());
+  const indiv = ids.filter(id => !inTeam.has(id));
+  const g = id => genderOf(players, id);
+  const notes = [];
+  const N = ids.length, C = courts.length;
+  if (N < 2 || C < 1) return { matches: [], sitting: ids.slice(), notes: ['Need at least 2 checked-in players and 1 court.'] };
+
+  let full = Math.min(C, Math.floor(N / 4));
+  // fixed teams cannot exceed doubles pair slots
+  let rem = N - 4 * full;
+  let small = 0;
+  if (full < C && smallMode !== 'off') {
+    if (rem >= 3 && smallMode === 'auto') small = 3; else if (rem >= 2) small = 2;
+  }
+  if (small > indiv.length) small = indiv.length >= 2 ? (indiv.length >= 3 && smallMode === 'auto' ? 3 : 2) : 0;
+  if (small > rem) small = 0;
+  const S = N - 4 * full - small;
+  const eff = id => history.eff.get(id) || 0;
+  const played = id => history.played.get(id) || 0;
+  const rankMap = opts.standings ? rankPlayers(opts.standings) : null;
+  const rk = id => rankMap && rankMap.get(id) ? rankMap.get(id).rank : 999;
+
+  const unitsAll = teams.map(t => ({ ids: t.slice(), team: true })).concat(indiv.map(id => ({ ids: [id], team: false })));
+  const unitEff = u => Math.min(...u.ids.map(eff));
+
+  let best = null;
+  const iters = opts.iterations || (N > 24 ? 160 : 260);
+  const deadline = Date.now() + (opts.budgetMs || 600);
+  for (let it = 0; it < iters; it++) {
+    if (best && Date.now() > deadline) break;
+    // ---- choose sitters
+    const sit = []; let need = S; const chosen = new Set();
+    const order = shuffle(unitsAll, rng);
+    let guard = 0;
+    while (need > 0 && guard++ < 200) {
+      const cands = order.filter(u => !chosen.has(u) && u.ids.length <= need);
+      if (!cands.length) break;
+      const v = Math.min(...cands.map(unitEff));
+      let tier = cands.filter(u => unitEff(u) === v);
+      // gender balance: prefer the surplus gender among remaining individuals
+      const remInd = order.filter(u => !chosen.has(u) && !u.team).map(u => u.ids[0]);
+      const surplus = remInd.filter(id => g(id) === 'M').length - remInd.filter(id => g(id) === 'F').length;
+      if (preferMixed && surplus !== 0 && rng() < 0.92) {
+        const want = surplus > 0 ? 'M' : 'F';
+        const pref = tier.filter(u => !u.team && g(u.ids[0]) === want);
+        if (pref.length) tier = pref;
+      }
+      // prefer individuals over a team unless team fits exactly and random
+      if (tier.some(u => !u.team) && tier.some(u => u.team) && rng() < 0.7) tier = tier.filter(u => !u.team);
+      const pick = tier[Math.floor(rng() * tier.length)];
+      chosen.add(pick); sit.push(...pick.ids); need -= pick.ids.length;
+    }
+    if (need > 0) continue;
+    let restUnits = unitsAll.filter(u => !chosen.has(u));
+    let restTeams = restUnits.filter(u => u.team).map(u => u.ids);
+    let restInd = restUnits.filter(u => !u.team).map(u => u.ids[0]);
+    // ---- small court players
+    let smallIds = [];
+    if (small) {
+      if (restInd.length < small) continue;
+      const cand = shuffle(restInd, rng).sort((a, b) => (history.small.get(a) || 0) - (history.small.get(b) || 0));
+      smallIds = cand.slice(0, small);
+      restInd = restInd.filter(id => !smallIds.includes(id));
+    }
+    if (restTeams.length * 2 + restInd.length !== 4 * full) continue;
+    if (restTeams.length > 2 * full) continue;
+    // ---- pairing
+    let pairs;
+    if (mode === 'bonus') pairs = bonusPairs(restInd, restTeams, g, rk, preferMixed);
+    else pairs = rotatePairs(restInd, g, rng, preferMixed, history).concat(restTeams.map(t => t.slice()));
+    let matches = mode === 'bonus' ? bonusMatches(pairs, rk) : matchPairs(pairs, rng, history, g);
+    if (mode !== 'bonus') { const imp = improve(matches, history, g, preferMixed, new Set(restTeams.flat())); matches = imp; }
+    const cost = totalCost(matches, history, g, preferMixed) + sit.reduce((a, id) => a + eff(id) * 1000, 0) + smallIds.reduce((a, id) => a + (history.small.get(id) || 0) * 4, 0);
+    if (!best || cost < best.cost) best = { cost, matches, sit, smallIds };
+    if (mode === 'bonus' && it > 30) break;
+  }
+  if (!best) {
+    // fallback: treat everyone as individuals
+    if (teams.length) { notes.push('Fixed teams split this round to make the numbers work.'); return generateRound({ ...opts, teams: [] , seed: (opts.seed||1)+7}); }
+    return { matches: [], sitting: ids.slice(), notes: ['Could not build a round.'] };
+  }
+  const out = [];
+  const cs = courts.slice();
+  best.matches.forEach((m, i) => out.push({ court: cs[i], kind: 'doubles', t1: m[0], t2: m[1] }));
+  if (best.smallIds.length === 2) out.push({ court: cs[best.matches.length], kind: 'singles', t1: [best.smallIds[0]], t2: [best.smallIds[1]] });
+  if (best.smallIds.length === 3) out.push({ court: cs[best.matches.length], kind: 'cutthroat', t1: best.smallIds.slice(), t2: [] });
+  return { matches: out, sitting: best.sit, notes, cost: best.cost };
+}
+
+function pcost(a, b, h, g, preferMixed) {
+  const c = h.partners.get(pk(a, b)) || 0;
+  return c * c * 40 + (preferMixed ? pairGenderCost(g(a), g(b)) * 12 : 0);
+}
+function ocost(p, q, h, g) {
+  let c = 0; for (const a of p) for (const b of q) { const n = h.opps.get(pk(a, b)) || 0; c += n * n * 3; }
+  // gender balance across the net: MM vs MF is awkward
+  const gs = t => t.map(g).sort().join('');
+  if (gs(p) && gs(q) && gs(p).length === 2 && gs(q).length === 2 && gs(p) !== gs(q)) c += 4;
+  return c;
+}
+function totalCost(matches, h, g, preferMixed) {
+  let c = 0;
+  for (const [p, q] of matches) { c += pcost(p[0], p[1], h, g, preferMixed) + pcost(q[0], q[1], h, g, preferMixed) + ocost(p, q, h, g); }
+  return c;
+}
+function rotatePairs(ind, g, rng, preferMixed) {
+  const M = shuffle(ind.filter(i => g(i) === 'M'), rng), F = shuffle(ind.filter(i => g(i) === 'F'), rng), U = shuffle(ind.filter(i => g(i) !== 'M' && g(i) !== 'F'), rng);
+  let list;
+  if (preferMixed) {
+    const pairs = [];
+    while (M.length && F.length) pairs.push([M.pop(), F.pop()]);
+    const rest = shuffle(M.concat(F), rng).concat(U);
+    // pair U with leftover gender first
+    const left = shuffle(rest, rng);
+    for (let i = 0; i + 1 < left.length; i += 2) pairs.push([left[i], left[i + 1]]);
+    return pairs;
+  }
+  list = shuffle(ind, rng); const pairs = [];
+  for (let i = 0; i + 1 < list.length; i += 2) pairs.push([list[i], list[i + 1]]);
+  return pairs;
+}
+function matchPairs(pairs, rng) {
+  const s = shuffle(pairs, rng); const m = [];
+  for (let i = 0; i + 1 < s.length; i += 2) m.push([s[i], s[i + 1]]);
+  return m;
+}
+// local search: swap individuals between pairs (not fixed team members) and swap pairs between matches
+function improve(matches, h, g, preferMixed, fixed) {
+  const m = matches.map(x => [x[0].slice(), x[1].slice()]);
+  const mc = mm => pcost(mm[0][0], mm[0][1], h, g, preferMixed) + pcost(mm[1][0], mm[1][1], h, g, preferMixed) + ocost(mm[0], mm[1], h, g);
+  const costs = m.map(mc);
+  const slots = []; m.forEach((mm, i) => [0, 1].forEach(t => [0, 1].forEach(k => slots.push([i, t, k]))));
+  let improved = true, guard = 0;
+  while (improved && guard++ < 30) {
+    improved = false;
+    for (let x = 0; x < slots.length; x++) for (let y = x + 1; y < slots.length; y++) {
+      const [i1, t1, k1] = slots[x], [i2, t2, k2] = slots[y];
+      if (i1 === i2 && t1 === t2) continue;
+      const a = m[i1][t1][k1], b = m[i2][t2][k2];
+      if (fixed.has(a) || fixed.has(b)) continue;
+      const before = costs[i1] + (i1 !== i2 ? costs[i2] : 0);
+      m[i1][t1][k1] = b; m[i2][t2][k2] = a;
+      const c1 = mc(m[i1]), c2 = i1 !== i2 ? mc(m[i2]) : 0;
+      if (c1 + c2 < before - 1e-9) { costs[i1] = c1; if (i1 !== i2) costs[i2] = c2; improved = true; }
+      else { m[i1][t1][k1] = a; m[i2][t2][k2] = b; }
+    }
+    for (let i = 0; i < m.length; i++) for (let j = i + 1; j < m.length; j++) for (let t = 0; t < 2; t++) for (let u = 0; u < 2; u++) {
+      const a = m[i][t], b = m[j][u]; m[i][t] = b; m[j][u] = a;
+      const c1 = mc(m[i]), c2 = mc(m[j]);
+      if (c1 + c2 < costs[i] + costs[j] - 1e-9) { costs[i] = c1; costs[j] = c2; improved = true; } else { m[i][t] = a; m[j][u] = b; }
+    }
+  }
+  return m;
+}
+// ---- bonus (Swiss): high with high
+function bonusPairs(ind, teams, g, rk, preferMixed) {
+  const pairs = [];
+  let M = ind.filter(i => g(i) === 'M').sort((a, b) => rk(a) - rk(b));
+  let F = ind.filter(i => g(i) === 'F').sort((a, b) => rk(a) - rk(b));
+  let rest = ind.filter(i => g(i) !== 'M' && g(i) !== 'F');
+  if (preferMixed) {
+    while (M.length >= 2 && F.length >= 2) { const [m1, m2] = M.splice(0, 2), [f1, f2] = F.splice(0, 2); pairs.push([m1, f2], [m2, f1]); }
+  }
+  rest = rest.concat(M, F).sort((a, b) => rk(a) - rk(b));
+  while (rest.length >= 4) { const [a, b, c, d] = rest.splice(0, 4); pairs.push([a, d], [b, c]); }
+  if (rest.length === 2) pairs.push(rest.splice(0, 2));
+  return pairs.concat(teams.map(t => t.slice()));
+}
+function bonusMatches(pairs, rk) {
+  const r = p => (rk(p[0]) + rk(p[1])) / 2;
+  // pairs were built in balanced couples; keep couples together when they are adjacent by rating
+  const s = pairs.slice().sort((a, b) => r(a) - r(b));
+  const m = []; for (let i = 0; i + 1 < s.length; i += 2) m.push([s[i], s[i + 1]]);
+  return m;
+}
+
+// ---- standings
+function computeStandings(session) {
+  const st = new Map();
+  for (const p of session.players) st.set(p.id, { id: p.id, name: p.name, g: p.g, w: 0, l: 0, pf: 0, pa: 0, gp: 0, sits: 0, active: p.active, removed: !!p.removed });
+  for (const r of session.rounds) {
+    if (r.type !== 'medal' && (r.status === 'done' || r.status === 'playing')) (r.sitting || []).forEach(id => st.has(id) && st.get(id).sits++);
+    if (r.type === 'medal' && !session.settings.medalCounts) continue;
+    for (const m of r.matches) {
+      if (m.status !== 'final') continue;
+      const ids = [...m.t1, ...m.t2];
+      ids.forEach(id => st.has(id) && st.get(id).gp++);
+      if (m.kind === 'cutthroat') continue; // fun game: counts toward games played only
+      const w1 = m.s1 > m.s2;
+      for (const id of m.t1) { const s = st.get(id); if (!s) continue; s.pf += m.s1; s.pa += m.s2; w1 ? s.w++ : s.l++; }
+      for (const id of m.t2) { const s = st.get(id); if (!s) continue; s.pf += m.s2; s.pa += m.s1; w1 ? s.l++ : s.w++; }
+    }
+  }
+  const arr = [...st.values()].filter(s => !s.removed);
+  arr.forEach(s => { s.pd = s.pf - s.pa; s.pct = (s.w + s.l) ? s.w / (s.w + s.l) : 0; });
+  arr.sort((a, b) => b.pct - a.pct || b.w - a.w || b.pd - a.pd || b.pf - a.pf || a.name.localeCompare(b.name));
+  return arr;
+}
+function teamStandings(session, ind) {
+  const by = new Map(ind.map(s => [s.id, s]));
+  const out = [];
+  for (const t of session.teams) {
+    const a = by.get(t.p1), b = by.get(t.p2); if (!a || !b) continue;
+    out.push({ teamId: t.id, ids: [t.p1, t.p2], name: a.name + ' & ' + b.name, w: Math.min(a.w, b.w), l: Math.min(a.l, b.l), pd: Math.round((a.pd + b.pd) / 2), pct: (a.pct + b.pct) / 2, pf: (a.pf + b.pf) / 2 });
+  }
+  out.sort((a, b) => b.pct - a.pct || b.w - a.w || b.pd - a.pd || b.pf - a.pf);
+  return out;
+}
+
+// medal matches
+function medalMatches(session, format, courts, activeIds) {
+  const st = computeStandings(session).filter(s => activeIds.has(s.id));
+  const notes = []; const ms = [];
+  if (format === 'teams') {
+    const ts = teamStandings(session, st);
+    // add best individual pairs is out of scope; use fixed teams only
+    if (ts.length < 2) return { matches: [], notes: ['Need at least 2 fixed teams checked in for a team medal round.'] };
+    ms.push({ medal: 'gold', kind: 'doubles', t1: ts[0].ids, t2: ts[1].ids });
+    if (ts.length >= 4) ms.push({ medal: 'bronze', kind: 'doubles', t1: ts[2].ids, t2: ts[3].ids });
+  } else if (format === 'mixed') {
+    const M = st.filter(s => s.g === 'M'), F = st.filter(s => s.g === 'F');
+    if (M.length < 2 || F.length < 2) return { matches: [], notes: ['Need 2 men and 2 women checked in for a mixed medal round.'] };
+    ms.push({ medal: 'gold', kind: 'doubles', t1: [M[0].id, F[1].id], t2: [M[1].id, F[0].id] });
+    if (M.length >= 4 && F.length >= 4) ms.push({ medal: 'bronze', kind: 'doubles', t1: [M[2].id, F[3].id], t2: [M[3].id, F[2].id] });
+  } else {
+    if (st.length < 4) return { matches: [], notes: ['Need 4 checked-in players for a medal round.'] };
+    const s = st.map(x => x.id);
+    ms.push({ medal: 'gold', kind: 'doubles', t1: [s[0], s[3]], t2: [s[1], s[2]] });
+    if (s.length >= 8) ms.push({ medal: 'bronze', kind: 'doubles', t1: [s[4], s[7]], t2: [s[5], s[6]] });
+  }
+  if (ms.length > courts.length) { ms.length = courts.length; notes.push('Only one court available, so only the gold match was created.'); }
+  ms.forEach((m, i) => m.court = courts[i]);
+  const used = new Set(ms.flatMap(m => [...m.t1, ...m.t2]));
+  return { matches: ms, sitting: [...activeIds].filter(id => !used.has(id)), notes };
+}
+
+const __api = { generateRound, buildHistory, computeStandings, teamStandings, medalMatches, pk, mulberry32 };
+if (typeof module !== 'undefined' && module.exports) module.exports = __api; else window.PLScheduler = __api;
+
+;
+(function (root) {
+'use strict';
+const S = typeof module !== 'undefined' && module.exports ? require('./scheduler') : root.PLScheduler;
+const rid = (n = 6) => { const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = new Uint8Array(n + 2); (root.crypto || require('crypto').webcrypto).getRandomValues(r); for (const x of r) s += a[x % a.length]; return s; };
+function newSessionObj(id, adminKey, name, demo) {
+  return {
+    id, adminKey, name: name || 'Pickleball Zero', demo: !!demo, created: Date.now(), version: 1,
+    settings: { gameTo: 11, winBy: 2, timeCapMin: 15, autoAdvance: false, preferMixed: true, smallCourt: 'auto', medalCounts: false, scoreMode: 'final', allowPlayerScores: true },
+    players: [], teams: [], courts: [], rounds: [], nextMode: 'regular', log: [], medalFormat: null
+  };
+}
+function publicView(s, admin) {
+  const st = S.computeStandings(s);
+  const o = { ...s, standings: st, teamStandings: S.teamStandings(s, st), serverTime: Date.now() };
+  if (!admin) { delete o.adminKey; o.log = s.log.slice(-30); }
+  return o;
+}
+// ---------- round helpers
+const active = s => s.players.filter(p => p.active && !p.removed);
+const activeTeams = s => { const a = new Set(active(s).map(p => p.id)); return s.teams.filter(t => a.has(t.p1) && a.has(t.p2)).map(t => [t.p1, t.p2]); };
+const cur = s => s.rounds.find(r => r.status === 'playing');
+const upc = s => s.rounds.find(r => r.status === 'upcoming');
+function mkRound(s, type, res) {
+  return { id: rid(), n: s.rounds.filter(r => r.status !== 'upcoming').length + 1, type, status: 'upcoming', createdAt: Date.now(), startedAt: null, notes: res.notes || [],
+    sitting: res.sitting || [], matches: res.matches.map(m => ({ id: rid(), court: m.court, kind: m.kind, t1: m.t1, t2: m.t2, medal: m.medal || null, s1: null, s2: null, scores: null, status: 'pending', capped: false, by: null, at: null })) };
+}
+function genRound(s, mode) {
+  if (mode === 'medal') {
+    const res = S.medalMatches(s, s.medalFormat || 'individuals', s.courts.slice().sort((a, b) => a - b), new Set(active(s).map(p => p.id)));
+    if (!res.matches.length) throw new Error(res.notes.join(' '));
+    return mkRound(s, 'medal', res);
+  }
+  const res = S.generateRound({ players: active(s), teams: activeTeams(s), courts: s.courts.slice(), settings: s.settings, history: S.buildHistory(s), mode, standings: S.computeStandings(s) });
+  if (!res.matches.length) throw new Error(res.notes.join(' ') || 'Not enough players or courts.');
+  return mkRound(s, mode, res);
+}
+function regenUpcoming(s) {
+  if (s.ended) return;
+  const u = upc(s);
+  if (u && u.type === 'medal') return; // medal rounds stay as chosen
+  if (u) s.rounds.splice(s.rounds.indexOf(u), 1);
+  if (!cur(s) && !s.rounds.length) return; // not started yet
+  if (s.nextMode === 'none') return;
+  try { const r = genRound(s, s.nextMode || 'regular'); r.n = s.rounds.filter(x => x.status !== 'upcoming').length + 1; s.rounds.push(r); } catch (e) { s.lastNote = e.message; }
+}
+function upcomingStale(s, u) {
+  const a = new Set(active(s).map(p => p.id));
+  const courts = new Set(s.courts);
+  return u.matches.some(m => [...m.t1, ...m.t2].some(id => !a.has(id)) || !courts.has(m.court)) || active(s).some(p => !u.sitting.includes(p.id) && !u.matches.some(m => [...m.t1, ...m.t2].includes(p.id)));
+}
+function validScore(s, a, b, capped) {
+  const { gameTo, winBy } = s.settings;
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a > 99 || b > 99) return 'Scores must be whole numbers.';
+  if (a === b) return 'A game cannot end tied.';
+  if (capped) return null;
+  const hi = Math.max(a, b), lo = Math.min(a, b);
+  if (hi < gameTo) return `Games go to ${gameTo}. If time ran out, tick "Time cap".`;
+  if (hi - lo < winBy) return `Must win by ${winBy}.`;
+  if (hi > gameTo && hi - lo !== winBy) return `Past ${gameTo}, the winner should be ahead by exactly ${winBy}.`;
+  return null;
+}
+function findMatch(s, mid) { for (const r of s.rounds) for (const m of r.matches) if (m.id === mid) return { r, m }; return {}; }
+function maybeAutoAdvance(s) {
+  if (s.ended) return;
+  const c = cur(s);
+  if (s.settings.autoAdvance && c && c.matches.every(m => m.status === 'final')) advance(s, false);
+}
+function isUnplayedRound(r) {
+  return !r || !r.matches || !r.matches.some(m => m.status === 'final');
+}
+function dropUnplayedRounds(s) {
+  const kept = [], dropped = [];
+  for (const r of s.rounds) (isUnplayedRound(r) ? dropped : kept).push(r);
+  kept.forEach(r => {
+    r.matches.forEach(m => { if (m.status === 'pending') m.status = 'skipped'; });
+    r.status = 'done';
+  });
+  s.rounds = kept;
+  return dropped;
+}
+function endSession(s) {
+  if (s.ended) return;
+  s.endedRestore = { rounds: JSON.parse(JSON.stringify(s.rounds)), nextMode: s.nextMode || 'regular' };
+  const dropped = dropUnplayedRounds(s);
+  s.ended = true;
+  s.endedAt = Date.now();
+  s.nextMode = 'none';
+  s.log = s.log || [];
+  s.log.push({ at: Date.now(), msg: dropped.length ? ('Session ended. Removed ' + dropped.length + ' unplayed round' + (dropped.length === 1 ? '' : 's') + '.') : 'Session ended.' });
+}
+function reopenSession(s) {
+  if (!s.ended) return;
+  if (s.endedRestore && Array.isArray(s.endedRestore.rounds)) {
+    s.rounds = s.endedRestore.rounds;
+    s.nextMode = s.endedRestore.nextMode || 'regular';
+  } else {
+    s.nextMode = 'regular';
+  }
+  s.ended = false;
+  s.endedAt = null;
+  delete s.endedRestore;
+  s.log = s.log || [];
+  s.log.push({ at: Date.now(), msg: 'Session reopened.' });
+}
+function advance(s, force) {
+  const c = cur(s);
+  if (c) {
+    const open = c.matches.filter(m => m.status !== 'final');
+    if (open.length && !force) throw new Error(`${open.length} game(s) still need a score. Use "Advance anyway" to skip them.`);
+    open.forEach(m => m.status = 'skipped');
+    c.status = 'done'; c.endedAt = Date.now();
+  }
+  let u = upc(s);
+  if (u && u.type !== 'medal' && upcomingStale(s, u)) { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
+  if (u && u.type !== 'medal' && u.type !== s.nextMode && s.nextMode !== 'none') { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
+  if (!u) { u = genRound(s, s.nextMode === 'none' ? 'regular' : s.nextMode); s.rounds.push(u); }
+  u.status = 'playing'; u.startedAt = Date.now(); u.n = s.rounds.filter(r => r.status !== 'upcoming').length;
+  if (u.type === 'medal') { s.nextMode = 'none'; return; }
+  regenUpcoming(s);
+}
+
+function parseCourts(list) {
+  return [...new Set((list || []).map(x => parseInt(x, 10)).filter(x => x > 0 && x < 1000))].sort((x, y) => x - y);
+}
+function courtChangePlan(s, newCourts) {
+  const courts = parseCourts(Array.isArray(newCourts) ? newCourts : []);
+  const c = cur(s);
+  const plan = { courts, retiredInCurrent: [], currentHasScores: false, canRemap: false, remap: null, needsRebuild: false };
+  if (!c) return plan;
+  plan.currentHasScores = c.matches.some(m => m.status === 'final');
+  const used = [...new Set(c.matches.map(m => m.court))];
+  const ns = new Set(courts);
+  plan.retiredInCurrent = used.filter(x => !ns.has(x));
+  const keptUsed = used.filter(x => ns.has(x));
+  const added = courts.filter(x => !keptUsed.includes(x));
+  if (plan.retiredInCurrent.length && added.length === plan.retiredInCurrent.length && c.matches.length === courts.length) {
+    const remap = {};
+    const ret = plan.retiredInCurrent.slice().sort((a, b) => a - b);
+    const add = added.slice().sort((a, b) => a - b);
+    ret.forEach((n, i) => { remap[n] = add[i]; });
+    plan.canRemap = true;
+    plan.remap = remap;
+  } else if (!plan.currentHasScores && (plan.retiredInCurrent.length || c.matches.length !== courts.length)) {
+    plan.needsRebuild = true;
+  }
+  return plan;
+}
+function rebuildPlayingRound(s) {
+  const c = cur(s);
+  if (!c) throw new Error('No current round to rebuild.');
+  if (c.matches.some(m => m.status === 'final')) throw new Error('Cannot rebuild a round that already has scores.');
+  const idx = s.rounds.indexOf(c);
+  const keep = { id: c.id, n: c.n, status: 'playing', startedAt: c.startedAt, createdAt: c.createdAt };
+  s.rounds.splice(idx, 1);
+  try {
+    const r = genRound(s, c.type === 'bonus' ? 'bonus' : c.type === 'medal' ? 'medal' : 'regular');
+    r.id = keep.id; r.n = keep.n; r.status = 'playing'; r.startedAt = keep.startedAt || Date.now(); r.createdAt = keep.createdAt;
+    s.rounds.splice(idx, 0, r);
+  } catch (e) {
+    s.rounds.splice(idx, 0, c);
+    throw e;
+  }
+}
+function applyCourtChange(s, list, reassignCurrent) {
+  const plan = courtChangePlan(s, list);
+  if ((cur(s) || s.rounds.some(r => r.status !== 'upcoming')) && !plan.courts.length) throw new Error('Keep at least one court while a session is in progress.');
+  s.courts = plan.courts;
+  let msg = 'Courts set to ' + (plan.courts.length ? plan.courts.join(', ') : 'none') + '.';
+  const c = cur(s);
+  if (reassignCurrent && c && !plan.currentHasScores) {
+    if (plan.canRemap && plan.remap) {
+      c.matches.forEach(m => { if (plan.remap[m.court] != null) m.court = plan.remap[m.court]; });
+      msg += ' Current round reassigned (' + Object.keys(plan.remap).map(k => k + '→' + plan.remap[k]).join(', ') + ').';
+    } else {
+      rebuildPlayingRound(s);
+      msg += ' Current unplayed round was rebuilt for the new courts.';
+    }
+  } else if (c && plan.retiredInCurrent.length && plan.currentHasScores) {
+    msg += ' Current round kept its courts because some games already have scores. New courts apply from the next round.';
+  }
+  s.log = s.log || [];
+  s.log.push({ at: Date.now(), msg });
+  regenUpcoming(s);
+}
+function matchIds(m) { return [...(m.t1 || []), ...(m.t2 || [])]; }
+function replaceInRound(r, fromId, toId) {
+  const sub = arr => { if (!arr) return; for (let i = 0; i < arr.length; i++) if (arr[i] === fromId) arr[i] = toId; };
+  (r.matches || []).forEach(m => { sub(m.t1); sub(m.t2); });
+  sub(r.sitting);
+  r.sitting = (r.sitting || []).filter((id, i, a) => a.indexOf(id) === i && !(r.matches || []).some(m => matchIds(m).includes(id)));
+}
+function withdrawPlayerFromPlaying(s, r, pid) {
+  r.sitting = (r.sitting || []).filter(id => id !== pid);
+  const m = r.matches.find(x => matchIds(x).includes(pid) && x.status !== 'final');
+  if (!m) return 'gone';
+  const subId = r.sitting.find(id => {
+    const pl = s.players.find(x => x.id === id);
+    return pl && pl.active && !pl.removed;
+  });
+  if (subId) {
+    for (const k of ['t1', 't2']) { const i = m[k].indexOf(pid); if (i >= 0) m[k][i] = subId; }
+    r.sitting = r.sitting.filter(id => id !== subId);
+    return 'subbed';
+  }
+  if (!r.matches.some(x => x.status === 'final')) return 'rebuild';
+  m.status = 'skipped';
+  matchIds(m).filter(id => id !== pid).forEach(id => { if (!r.sitting.includes(id)) r.sitting.push(id); });
+  for (const k of ['t1', 't2']) m[k] = m[k].filter(id => id !== pid);
+  return 'skipped';
+}
+function leavePlayer(s, a, str) {
+  const p = s.players.find(x => x.id === a.pid);
+  if (!p || p.removed) throw new Error('Player not found');
+  const from = parseInt(a.fromRound, 10);
+  if (!Number.isInteger(from) || from < 1) throw new Error('Pick the first round they leave from.');
+  const repIn = a.replacement && typeof a.replacement === 'object' ? a.replacement : null;
+  const repName = repIn ? str(repIn.name) : '';
+  if (repIn && !repName) throw new Error('Type a name for the replacement, or leave without a replacement.');
+  if (repName) {
+    if (s.players.some(x => !x.removed && x.name.toLowerCase() === repName.toLowerCase())) throw new Error('That name is already on the roster.');
+    const replacement = { id: rid(), name: repName, g: ['M', 'F'].includes(repIn.g) ? repIn.g : '', active: true, removed: false, joinedAt: Date.now(), joinedFromRound: from, replacing: p.id };
+    s.players.push(replacement);
+    (s.teams || []).forEach(tm => { if (tm.p1 === p.id) tm.p1 = replacement.id; if (tm.p2 === p.id) tm.p2 = replacement.id; });
+    for (const r of s.rounds) {
+      if (r.n < from) continue;
+      replaceInRound(r, p.id, replacement.id);
+    }
+    p.active = false;
+    p.leftFromRound = from;
+    p.replacedBy = replacement.id;
+    s.log = s.log || [];
+    s.log.push({ at: Date.now(), msg: p.name + ' left starting in round ' + from + '. ' + replacement.name + ' took their remaining assignments.' });
+    regenUpcoming(s);
+    return;
+  }
+  p.active = false;
+  p.leftFromRound = from;
+  p.replacedBy = null;
+  const playing = cur(s);
+  if (playing && playing.n >= from) {
+    const did = withdrawPlayerFromPlaying(s, playing, p.id);
+    if (did === 'rebuild') {
+      try { rebuildPlayingRound(s); }
+      catch (e) {
+        const m = playing.matches.find(x => matchIds(x).includes(p.id) && x.status !== 'final');
+        if (m) {
+          m.status = 'skipped';
+          matchIds(m).filter(id => id !== p.id).forEach(id => { if (!playing.sitting.includes(id)) playing.sitting.push(id); });
+          for (const k of ['t1', 't2']) m[k] = m[k].filter(id => id !== p.id);
+        }
+        playing.sitting = (playing.sitting || []).filter(id => id !== p.id);
+      }
+    }
+  }
+  s.log = s.log || [];
+  s.log.push({ at: Date.now(), msg: p.name + ' left starting in round ' + from + ' with no replacement.' });
+  regenUpcoming(s);
+}
+// ---------- actions
+const ADMIN = new Set(['addPlayers', 'updatePlayer', 'removePlayer', 'setTeam', 'unsetTeam', 'setCourts', 'settings', 'start', 'advance', 'regenUpcoming', 'setNextMode', 'medal', 'cancelMedal', 'clearScore', 'swap', 'startTimer', 'reset', 'deleteSession', 'undo', 'rename', 'setScoreAdmin', 'endSession', 'reopen', 'leavePlayer']);
+function act(s, a, isAdmin) {
+  const t = a.type;
+  if (ADMIN.has(t) && !isAdmin) throw Object.assign(new Error('Organizer link required for that.'), { code: 403 });
+  if (s.ended && t !== 'reopen' && t !== 'deleteSession' && t !== 'undo' && t !== 'endSession') {
+    throw new Error('This session has ended. Reopen it to make changes.');
+  }
+  const str = v => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, 40);
+  switch (t) {
+    case 'endSession': endSession(s); break;
+    case 'reopen': reopenSession(s); break;
+    case 'addPlayers': {
+      const list = Array.isArray(a.players) ? a.players : [];
+      for (const p of list.slice(0, 200)) {
+        const name = str(p.name); if (!name) continue;
+        if (s.players.some(x => !x.removed && x.name.toLowerCase() === name.toLowerCase())) continue;
+        s.players.push({ id: rid(), name, g: ['M', 'F'].includes(p.g) ? p.g : '', active: p.active !== false, removed: false, joinedAt: Date.now() });
+      }
+      regenUpcoming(s); break;
+    }
+    case 'updatePlayer': {
+      const p = s.players.find(x => x.id === a.pid); if (!p) throw new Error('Player not found');
+      if (a.name != null) { const n = str(a.name); if (n) p.name = n; }
+      if (a.g != null) p.g = ['M', 'F'].includes(a.g) ? a.g : '';
+      if (a.active != null) p.active = !!a.active;
+      if (a.name == null || a.g != null || a.active != null) regenUpcoming(s);
+      break;
+    }
+    case 'removePlayer': {
+      const p = s.players.find(x => x.id === a.pid); if (!p) throw new Error('Player not found');
+      const used = s.rounds.some(r => r.status !== 'upcoming' && r.matches.some(m => [...m.t1, ...m.t2].includes(p.id)));
+      if (used) { p.removed = true; p.active = false; } else s.players.splice(s.players.indexOf(p), 1);
+      s.teams = s.teams.filter(tm => tm.p1 !== p.id && tm.p2 !== p.id);
+      regenUpcoming(s); break;
+    }
+    case 'setTeam': {
+      if (!a.p1 || !a.p2 || a.p1 === a.p2) throw new Error('Pick two different players.');
+      s.teams = s.teams.filter(tm => ![tm.p1, tm.p2].some(x => x === a.p1 || x === a.p2));
+      s.teams.push({ id: rid(), p1: a.p1, p2: a.p2 }); regenUpcoming(s); break;
+    }
+    case 'unsetTeam': s.teams = s.teams.filter(tm => tm.id !== a.teamId); regenUpcoming(s); break;
+    case 'setCourts': {
+      applyCourtChange(s, a.courts || [], !!a.reassignCurrent);
+      break;
+    }
+    case 'leavePlayer': {
+      leavePlayer(s, a, str);
+      break;
+    }
+    case 'settings': {
+      const st = a.settings || {}; const o = s.settings;
+      if ([11, 15, 21].includes(+st.gameTo) || (+st.gameTo >= 5 && +st.gameTo <= 50)) o.gameTo = +st.gameTo;
+      if (+st.winBy >= 1 && +st.winBy <= 5) o.winBy = +st.winBy;
+      if (st.timeCapMin != null) o.timeCapMin = Math.max(0, Math.min(120, +st.timeCapMin || 0));
+      for (const k of ['autoAdvance', 'preferMixed', 'medalCounts', 'allowPlayerScores']) if (st[k] != null) o[k] = !!st[k];
+      if (['auto', 'singles', 'off'].includes(st.smallCourt)) o.smallCourt = st.smallCourt;
+      if (st.preferMixed != null || st.smallCourt != null) regenUpcoming(s);
+      break;
+    }
+    case 'rename': { const n = str(a.name); if (n) s.name = n; break; }
+    case 'start': {
+      if (cur(s)) throw new Error('Session already running.');
+      if (!s.courts.length) throw new Error('Add at least one court number first.');
+      if (active(s).length < 2) throw new Error('Check in at least 2 players first.');
+      s.nextMode = 'regular'; advance(s, false); break;
+    }
+    case 'advance': advance(s, !!a.force); break;
+    case 'regenUpcoming': { const u = upc(s); if (u) s.rounds.splice(s.rounds.indexOf(u), 1); if (s.nextMode === 'none') s.nextMode = 'regular'; regenUpcoming(s); if (!upc(s)) throw new Error(s.lastNote || 'Could not build a round.'); break; }
+    case 'setNextMode': { if (!['regular', 'bonus'].includes(a.mode)) throw new Error('bad mode'); s.nextMode = a.mode; const u = upc(s); if (u) s.rounds.splice(s.rounds.indexOf(u), 1); regenUpcoming(s); break; }
+    case 'medal': {
+      s.medalFormat = ['individuals', 'mixed', 'teams'].includes(a.format) ? a.format : 'individuals';
+      const r = genRound(s, 'medal');
+      const u = upc(s); if (u) s.rounds.splice(s.rounds.indexOf(u), 1);
+      s.rounds.push(r); break;
+    }
+    case 'cancelMedal': { const u = upc(s); if (u && u.type === 'medal') s.rounds.splice(s.rounds.indexOf(u), 1); s.nextMode = 'regular'; regenUpcoming(s); break; }
+    case 'score': case 'setScoreAdmin': {
+      const { r, m } = findMatch(s, a.matchId); if (!m) throw new Error('Game not found.');
+      if (!isAdmin && !s.settings.allowPlayerScores) throw Object.assign(new Error('The organizer is entering scores for this session.'), { code: 403 });
+      if (!isAdmin && r.status !== 'playing') throw new Error('Only games in the current round can be scored here. Ask the organizer to fix older games.');
+      if (m.kind === 'cutthroat') {
+        const sc = (a.scores || []).map(x => parseInt(x, 10));
+        if (sc.length !== 3 || sc.some(x => !(x >= 0 && x < 100))) throw new Error('Enter all three scores.');
+        if (!isAdmin && m.status === 'final' && a.baseAt !== m.at) throw Object.assign(new Error('Someone already entered this score.'), { code: 409, current: m });
+        m.scores = sc; m.s1 = Math.max(...sc); m.s2 = 0;
+      } else {
+        const s1 = parseInt(a.s1, 10), s2 = parseInt(a.s2, 10);
+        const err = validScore(s, s1, s2, !!a.capped || isAdmin && a.force);
+        if (err) throw new Error(err);
+        if (!isAdmin && m.status === 'final' && a.baseAt !== m.at && !(m.s1 === s1 && m.s2 === s2)) throw Object.assign(new Error(`A score was already entered: ${m.s1}-${m.s2}. Replace it?`), { code: 409, current: m });
+        m.s1 = s1; m.s2 = s2; m.capped = !!a.capped;
+      }
+      m.status = 'final'; m.by = str(a.by) || (isAdmin ? 'Organizer' : 'Player'); m.at = Date.now();
+      s.log.push({ at: Date.now(), msg: `Court ${m.court}: ${m.kind === 'cutthroat' ? m.scores.join('-') : m.s1 + '-' + m.s2} entered by ${m.by}` });
+      if (r.status === 'playing') maybeAutoAdvance(s);
+      break;
+    }
+    case 'clearScore': { const { m } = findMatch(s, a.matchId); if (!m) throw new Error('Game not found.'); m.s1 = m.s2 = null; m.scores = null; m.status = 'pending'; m.by = null; m.at = null; break; }
+    case 'swap': {
+      // swap two players within a round (sub a sitter in, or move players between courts)
+      const r = s.rounds.find(x => x.id === a.roundId); if (!r) throw new Error('Round not found.');
+      const A = a.a, B = a.b; if (!A || !B || A === B) throw new Error('Pick two players.');
+      const place = id => { for (const m of r.matches) for (const k of ['t1', 't2']) { const i = m[k].indexOf(id); if (i >= 0) return { m, k, i }; } const i = r.sitting.indexOf(id); return i >= 0 ? { sit: true, i } : null; };
+      const pa = place(A), pb = place(B);
+      if (!pa && !pb) throw new Error('Neither player is in this round.');
+      const put = (p, id) => { if (p.sit) r.sitting[p.i] = id; else p.m[p.k][p.i] = id; };
+      if (pa && pb) { put(pa, B); put(pb, A); }
+      else if (pa) { put(pa, B); if (pa.sit) {} else r.sitting.push(A); r.sitting = r.sitting.filter((x, i, arr) => arr.indexOf(x) === i); }
+      else { put(pb, A); r.sitting.push(B); r.sitting = r.sitting.filter((x, i, arr) => arr.indexOf(x) === i); }
+      // a player brought in from outside (not checked in / not in round) should not remain sitting twice
+      r.sitting = r.sitting.filter(id => !r.matches.some(m => [...m.t1, ...m.t2].includes(id)));
+      r.matches.forEach(m => { if (m.status === 'final' && r.status === 'playing') {} });
+      r.edited = true; break;
+    }
+    case 'startTimer': { const r = cur(s); if (r) r.startedAt = Date.now(); break; }
+    case 'reset': { if (a.confirm !== 'RESET') throw new Error('Type RESET to confirm.'); s.rounds = []; s.log = []; s.nextMode = 'regular'; break; }
+    default: throw new Error('Unknown action');
+  }
+}
+function csv(s) {
+  const nm = id => (s.players.find(p => p.id === id) || {}).name || '?';
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const rows = [['round', 'type', 'court', 'kind', 'medal', 'team1', 'team2', 'score1', 'score2', 'status', 'capped', 'entered_by', 'entered_at']];
+  for (const r of s.rounds) for (const m of r.matches) rows.push([r.n, r.type, m.court, m.kind, m.medal || '', m.t1.map(nm).join(' & '), m.t2.map(nm).join(' & '), m.kind === 'cutthroat' ? (m.scores || []).join('/') : (m.s1 ?? ''), m.kind === 'cutthroat' ? '' : (m.s2 ?? ''), r.status === 'upcoming' ? 'upcoming' : m.status, m.capped ? 'yes' : '', m.by || '', m.at ? new Date(m.at).toISOString() : '']);
+  rows.push([]); rows.push(['standings_rank', 'player', 'gender', 'W', 'L', 'PF', 'PA', 'PD', 'games', 'sits']);
+  S.computeStandings(s).forEach((x, i) => rows.push([i + 1, x.name, x.g, x.w, x.l, x.pf, x.pa, x.pd, x.gp, x.sits]));
+  // Extra sections so an import can rebuild sitters, fixed teams, roster and settings.
+  // Older exports stop after standings; importCsv accepts both shapes.
+  const yn = v => v ? 'yes' : 'no';
+  const stt = s.settings || {};
+  rows.push([]);
+  rows.push(['session', 'name', 'gameTo', 'winBy', 'timeCapMin', 'preferMixed', 'smallCourt', 'medalCounts', 'allowPlayerScores', 'nextMode', 'medalFormat']);
+  rows.push(['session', s.name || '', stt.gameTo, stt.winBy, stt.timeCapMin, yn(stt.preferMixed), stt.smallCourt || 'auto', yn(stt.medalCounts), yn(stt.allowPlayerScores !== false), s.nextMode || '', s.medalFormat || '']);
+  rows.push([]);
+  rows.push(['team', 'player1', 'player2']);
+  for (const t of s.teams || []) rows.push(['team', nm(t.p1), nm(t.p2)]);
+  rows.push([]);
+  rows.push(['sitting', 'round', 'type', 'status', 'players']);
+  for (const r of s.rounds) rows.push(['sitting', r.n, r.type, r.status, (r.sitting || []).map(nm).join(' & ')]);
+  rows.push([]);
+  rows.push(['roster', 'player', 'gender', 'active']);
+  for (const p of (s.players || []).filter(x => !x.removed)) rows.push(['roster', p.name, p.g || '', yn(p.active !== false)]);
+  return rows.map(r => r.map(q).join(',')).join('\r\n');
+}
+
+function parseCsvText(text) {
+  text = String(text == null ? '' : text);
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const rows = [];
+  let field = '', row = [], q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else q = false;
+      } else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); rows.push(row); field = ''; row = []; }
+    else field += c;
+  }
+  if (q || field.length || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+const hdr = h => String(h == null ? '' : h).trim().toLowerCase().replace(/[\s-]+/g, '_');
+const cell = (row, map, name, fallback) => {
+  if (map[name] != null) return row[map[name]] == null ? '' : String(row[map[name]]).trim();
+  if (fallback != null && map[fallback] != null) return row[map[fallback]] == null ? '' : String(row[map[fallback]]).trim();
+  return '';
+};
+const isYes = v => /^(yes|y|true|1)$/i.test(String(v == null ? '' : v).trim());
+const splitNames = s => String(s == null ? '' : s).split(/\s*(?:&|·)\s*/).map(x => x.replace(/[<>]/g, '').trim()).filter(Boolean);
+function headerMap(row) {
+  const m = {};
+  row.forEach((h, i) => { const k = hdr(h); if (k && m[k] == null) m[k] = i; });
+  return m;
+}
+const SECTION = {
+  round: 'matches', type: 'matches',
+  standings_rank: 'standings', standings: 'standings',
+  session: 'session',
+  team: 'teams',
+  sitting: 'sitting',
+  roster: 'roster'
+};
+
+function importCsv(text, opts) {
+  const notes = [];
+  let rows;
+  try { rows = parseCsvText(text); }
+  catch (e) { throw new Error('That file could not be read as a CSV.'); }
+  const sections = { matches: [], standings: [], session: [], teams: [], sitting: [], roster: [] };
+  let kind = null, map = null;
+  const sectionOf = row => {
+    const a = hdr(row[0]), b = hdr(row[1] || '');
+    if (a === 'round' && (b === 'type' || b === 'court' || b === 'kind' || !String(row[1] || '').trim())) return 'matches';
+    if (a === 'standings_rank' || a === 'standings' || (a === 'rank' && b === 'player')) return 'standings';
+    if (a === 'session' && (b === 'name' || b === 'gameto' || b === 'game_to')) return 'session';
+    if (a === 'team' && (b === 'player1' || b === 'player_1' || b === 'player')) return 'teams';
+    if (a === 'sitting' && (b === 'round' || b === 'type' || b === 'players' || b === 'status')) return 'sitting';
+    if (a === 'roster' && (b === 'player' || b === 'name' || b === 'gender')) return 'roster';
+    return null;
+  };
+  for (const raw of rows) {
+    const row = raw.map(x => (x == null ? '' : String(x)));
+    if (row.every(x => !String(x).trim())) continue;
+    const sec = sectionOf(row);
+    if (sec) { kind = sec; map = headerMap(row); continue; }
+    if (!kind) {
+      if (!sections.matches.length && row.length >= 8 && /^\d+$/.test(String(row[0]).trim())) {
+        kind = 'matches';
+        map = headerMap(['round', 'type', 'court', 'kind', 'medal', 'team1', 'team2', 'score1', 'score2', 'status', 'capped', 'entered_by', 'entered_at']);
+      } else continue;
+    }
+    if (kind && map) sections[kind].push({ row, map });
+  }
+  if (!sections.matches.length && !sections.standings.length && !sections.roster.length) {
+    throw new Error('That file does not look like a results CSV from this app. Export one from the Data tab, then try again.');
+  }
+
+  const fallbackName = (opts && opts.name) ? String(opts.name).replace(/[<>]/g, '').replace(/\.csv$/i, '').trim().slice(0, 40) : '';
+  const sessRow = sections.session[0];
+  const sessName = sessRow ? (cell(sessRow.row, sessRow.map, 'name') || fallbackName) : fallbackName;
+  const s = newSessionObj(rid(), null, sessName || 'Imported session', false);
+  s.log = [];
+  const idOf = {};
+  const ensurePlayer = (name, g) => {
+    const n = String(name || '').replace(/[<>]/g, '').trim().slice(0, 40);
+    if (!n || n === '?' || /^(sitting|session|team|roster|round|standings_rank)$/i.test(n)) return null;
+    const k = n.toLowerCase();
+    if (idOf[k]) {
+      const p = s.players.find(x => x.id === idOf[k]);
+      if (p && !p.g && g) p.g = g;
+      return idOf[k];
+    }
+    const p = { id: rid(), name: n, g: ['M', 'F'].includes(g) ? g : '', active: true, removed: false, joinedAt: Date.now() };
+    s.players.push(p);
+    idOf[k] = p.id;
+    return p.id;
+  };
+
+  for (const { row, map: hm } of sections.roster) {
+    const name = cell(row, hm, 'player') || cell(row, hm, 'name');
+    const g = (cell(row, hm, 'gender') || cell(row, hm, 'g') || '').toUpperCase().slice(0, 1);
+    const id = ensurePlayer(name, ['M', 'F'].includes(g) ? g : '');
+    if (!id) continue;
+    const act = cell(row, hm, 'active');
+    if (act) s.players.find(p => p.id === id).active = isYes(act);
+  }
+  for (const { row, map: hm } of sections.standings) {
+    const name = cell(row, hm, 'player') || cell(row, hm, 'name');
+    const g = (cell(row, hm, 'gender') || cell(row, hm, 'g') || '').toUpperCase().slice(0, 1);
+    ensurePlayer(name, ['M', 'F'].includes(g) ? g : '');
+  }
+
+  const roundsByKey = new Map();
+  const courts = new Set();
+  let skippedRows = 0;
+  const isMatchHeader = map => map.round != null || map.team1 != null;
+  for (const { row, map: hm } of sections.matches) {
+    if (!isMatchHeader(hm)) { skippedRows++; continue; }
+    const n = parseInt(cell(row, hm, 'round'), 10);
+    if (!Number.isFinite(n) || n <= 0) { skippedRows++; continue; }
+    const typeRaw = (cell(row, hm, 'type') || 'regular').toLowerCase();
+    const type = typeRaw === 'bonus' || typeRaw === 'medal' ? typeRaw : 'regular';
+    const key = n + ':' + type;
+    if (!roundsByKey.has(key)) {
+      roundsByKey.set(key, { id: rid(), n, type, status: 'done', createdAt: Date.now(), startedAt: null, notes: [], sitting: [], matches: [] });
+    }
+    const r = roundsByKey.get(key);
+    let kind = (cell(row, hm, 'kind') || 'doubles').toLowerCase().replace(/[-_\s]/g, '');
+    if (kind === 'cut-throat' || kind === 'cutthroat') kind = 'cutthroat';
+    if (kind !== 'singles' && kind !== 'cutthroat') kind = 'doubles';
+    const t1 = splitNames(cell(row, hm, 'team1')).map(nm0 => ensurePlayer(nm0)).filter(Boolean);
+    const t2 = splitNames(cell(row, hm, 'team2')).map(nm0 => ensurePlayer(nm0)).filter(Boolean);
+    if (kind === 'cutthroat') {
+      if (t1.length + t2.length < 2) { skippedRows++; notes.push('Skipped a cut-throat game in round ' + n + ' (needed player names).'); continue; }
+    } else if (kind === 'singles') {
+      if (t1.length < 1 || t2.length < 1) { skippedRows++; notes.push('Skipped a singles game in round ' + n + ' (needed two players).'); continue; }
+    } else if (t1.length < 1 || t2.length < 1) { skippedRows++; notes.push('Skipped a game in round ' + n + ' (needed team names).'); continue; }
+    const court = parseInt(cell(row, hm, 'court'), 10);
+    const courtN = (court > 0 && court < 1000) ? court : 0;
+    if (courtN) courts.add(courtN);
+    const medalRaw = cell(row, hm, 'medal').toLowerCase();
+    const medal = medalRaw === 'gold' || medalRaw === 'bronze' ? medalRaw : null;
+    const statusRaw = cell(row, hm, 'status').toLowerCase();
+    let status = 'pending';
+    if (statusRaw === 'upcoming') { r.status = 'upcoming'; status = 'pending'; }
+    else if (statusRaw === 'skipped') status = 'skipped';
+    else if (statusRaw === 'final' || statusRaw === 'done') status = 'final';
+    else if (statusRaw === 'pending' || statusRaw === 'playing') status = 'pending';
+    else if (cell(row, hm, 'score1') !== '' || cell(row, hm, 'score2') !== '') status = 'final';
+    const capped = isYes(cell(row, hm, 'capped'));
+    const by = cell(row, hm, 'entered_by').slice(0, 40);
+    const atRaw = cell(row, hm, 'entered_at');
+    let at = null;
+    if (atRaw) { const d = Date.parse(atRaw); if (!Number.isNaN(d)) at = d; }
+    const m = { id: rid(), court: courtN || '', kind, t1, t2: kind === 'cutthroat' ? [] : t2, medal, s1: null, s2: null, scores: null, status, capped: !!capped, by: by || null, at };
+    if (kind === 'cutthroat') {
+      m.t1 = t1.concat(t2);
+      m.t2 = [];
+      const sc = (cell(row, hm, 'score1') || '').split(/[\/|,]/).map(x => parseInt(x, 10));
+      if (status === 'final') {
+        if (sc.length >= 3 && sc.slice(0, 3).every(x => x >= 0 && x < 100)) {
+          m.scores = sc.slice(0, 3); m.s1 = Math.max(...m.scores); m.s2 = 0;
+        } else {
+          m.status = 'pending';
+          notes.push('Round ' + n + ' court ' + (courtN || '?') + ': cut-throat scores were not readable, left blank.');
+        }
+      }
+    } else if (status === 'final') {
+      const s1 = parseInt(cell(row, hm, 'score1'), 10), s2 = parseInt(cell(row, hm, 'score2'), 10);
+      if (Number.isInteger(s1) && Number.isInteger(s2) && s1 >= 0 && s2 >= 0) { m.s1 = s1; m.s2 = s2; }
+      else { m.status = 'pending'; notes.push('Round ' + n + ' court ' + (courtN || '?') + ': score was not readable, left blank.'); }
+    }
+    r.matches.push(m);
+    if (m.status === 'final' && m.at) s.log.push({ at: m.at, msg: 'Court ' + m.court + ': ' + (m.kind === 'cutthroat' && m.scores ? m.scores.join('-') : (m.s1 + '-' + m.s2)) + ' entered by ' + (m.by || 'import') });
+  }
+  if (skippedRows) notes.push('Skipped ' + skippedRows + ' unreadable game row' + (skippedRows === 1 ? '' : 's') + '.');
+
+  s.rounds = [...roundsByKey.values()].sort((a, b) => a.n - b.n || String(a.type).localeCompare(b.type));
+  // Infer round status: a later round means earlier ones are done; pending leftovers become skipped.
+  const lastIdx = s.rounds.length - 1;
+  s.rounds.forEach((r, i) => {
+    if (r.status === 'upcoming') return;
+    const pending = r.matches.some(m => m.status === 'pending');
+    if (i < lastIdx && s.rounds[i + 1].status !== 'upcoming' || (i < lastIdx && s.rounds.some((x, j) => j > i && x.status !== 'upcoming'))) {
+      r.matches.forEach(m => { if (m.status === 'pending') m.status = 'skipped'; });
+      r.status = 'done';
+    } else if (pending) r.status = 'playing';
+    else r.status = 'done';
+  });
+  // If the last non-upcoming has all scores and there is an upcoming, that's fine (done + upcoming).
+  // If the last non-upcoming is all scored and no upcoming, leave it done (or playing — original may have been between rounds).
+  const playing = s.rounds.filter(r => r.status === 'playing');
+  if (playing.length > 1) {
+    playing.slice(0, -1).forEach(r => { r.matches.forEach(m => { if (m.status === 'pending') m.status = 'skipped'; }); r.status = 'done'; });
+  }
+
+  if (sections.sitting.length) {
+    const byN = new Map(s.rounds.map(r => [r.n + ':' + r.type, r]));
+    const byNOnly = new Map();
+    s.rounds.forEach(r => { if (!byNOnly.has(r.n)) byNOnly.set(r.n, r); });
+    for (const { row, map: hm } of sections.sitting) {
+      const n = parseInt(cell(row, hm, 'round'), 10);
+      const typeRaw = (cell(row, hm, 'type') || '').toLowerCase();
+      const r = (typeRaw && byN.get(n + ':' + typeRaw)) || byNOnly.get(n);
+      if (!r) continue;
+      r.sitting = splitNames(cell(row, hm, 'players') || cell(row, hm, 'names') || '').map(nm0 => ensurePlayer(nm0)).filter(Boolean);
+      const st = cell(row, hm, 'status').toLowerCase();
+      if (st === 'upcoming' || st === 'playing' || st === 'done') r.status = st;
+    }
+  } else if (s.rounds.length) {
+    inferSitters(s, sections.standings, notes);
+  }
+
+  if (sections.teams.length) {
+    for (const { row, map: hm } of sections.teams) {
+      const a = ensurePlayer(cell(row, hm, 'player1') || splitNames(cell(row, hm, 'players'))[0]);
+      const b = ensurePlayer(cell(row, hm, 'player2') || splitNames(cell(row, hm, 'players'))[1]);
+      if (a && b && a !== b && !s.teams.some(t => (t.p1 === a && t.p2 === b) || (t.p1 === b && t.p2 === a))) s.teams.push({ id: rid(), p1: a, p2: b });
+    }
+  } else if (s.rounds.length) notes.push('Fixed teams were not in this CSV, so none were imported. You can add them again on the Players tab.');
+
+  s.courts = [...courts].sort((a, b) => a - b);
+  if (sessRow) {
+    const hm = sessRow.map, row = sessRow.row;
+    const num = (k, lo, hi, d) => { const v = parseInt(cell(row, hm, k), 10); return Number.isFinite(v) && v >= lo && v <= hi ? v : d; };
+    const o = s.settings;
+    o.gameTo = num('gameto', 5, 50, o.gameTo);
+    o.winBy = num('winby', 1, 5, o.winBy);
+    if (cell(row, hm, 'timecapmin') !== '') o.timeCapMin = num('timecapmin', 0, 120, o.timeCapMin);
+    if (cell(row, hm, 'prefermixed')) o.preferMixed = isYes(cell(row, hm, 'prefermixed'));
+    const sc = cell(row, hm, 'smallcourt');
+    if (['auto', 'singles', 'off'].includes(sc)) o.smallCourt = sc;
+    if (cell(row, hm, 'medalcounts')) o.medalCounts = isYes(cell(row, hm, 'medalcounts'));
+    if (cell(row, hm, 'allowplayerscores')) o.allowPlayerScores = isYes(cell(row, hm, 'allowplayerscores'));
+    const nm0 = cell(row, hm, 'nextmode');
+    if (['regular', 'bonus', 'none'].includes(nm0)) s.nextMode = nm0;
+    const mf = cell(row, hm, 'medalformat');
+    if (['individuals', 'mixed', 'teams'].includes(mf)) s.medalFormat = mf;
+  } else {
+    inferSettings(s, notes);
+  }
+
+  if (s.rounds.some(r => r.type === 'medal') && !s.medalFormat) s.medalFormat = 'individuals';
+  const last = [...s.rounds].reverse().find(r => r.status !== 'upcoming');
+  if (last && last.type === 'medal') s.nextMode = s.nextMode && s.nextMode !== 'regular' ? s.nextMode : 'none';
+  s.log.sort((a, b) => a.at - b.at);
+  if (s.log.length > 300) s.log = s.log.slice(-300);
+
+  const unplayed = s.rounds.filter(isUnplayedRound);
+  if (unplayed.length) {
+    s.rounds = s.rounds.filter(r => !isUnplayedRound(r));
+    notes.push('Left out ' + unplayed.length + ' unplayed round' + (unplayed.length === 1 ? '' : 's') + ' with no scores.');
+  }
+  s.rounds.forEach(r => {
+    if (r.status === 'playing' && r.matches.every(m => m.status === 'final' || m.status === 'skipped')) r.status = 'done';
+  });
+  compareStandings(s, sections.standings, notes);
+  if (!s.courts.length) notes.push('No court numbers were in the CSV. Add them on the Courts tab before starting a new round.');
+  const games = s.rounds.reduce((n, r) => n + r.matches.length, 0);
+  notes.unshift('Imported ' + s.players.length + ' player' + (s.players.length === 1 ? '' : 's') + ', ' + s.rounds.length + ' round' + (s.rounds.length === 1 ? '' : 's') + ' and ' + games + ' game' + (games === 1 ? '' : 's') + '.');
+  s.importNotes = notes;
+  return { session: s, notes };
+}
+
+function inferSitters(s, standings, notes) {
+  const sitsWanted = new Map();
+  for (const { row, map: hm } of standings) {
+    const name = (cell(row, hm, 'player') || cell(row, hm, 'name') || '').trim().toLowerCase();
+    const n = parseInt(cell(row, hm, 'sits'), 10);
+    if (name && Number.isInteger(n) && n >= 0) sitsWanted.set(name, n);
+  }
+  const scored = s.rounds.filter(r => r.type !== 'medal' && r.status !== 'upcoming');
+  const play = new Map();
+  s.players.forEach(p => play.set(p.id, 0));
+  for (const r of scored) for (const m of r.matches) for (const id of [...m.t1, ...m.t2]) play.set(id, (play.get(id) || 0) + 1);
+  let ambiguous = 0;
+  for (const r of scored) {
+    const playing = new Set(r.matches.flatMap(m => [...m.t1, ...m.t2]));
+    r.sitting = [];
+    for (const p of s.players) {
+      if (p.removed || playing.has(p.id)) continue;
+      const name = p.name.toLowerCase();
+      const wanted = sitsWanted.has(name) ? sitsWanted.get(name) : null;
+      const nonPlay = scored.length - (play.get(p.id) || 0);
+      if (wanted == null) { r.sitting.push(p.id); continue; } // assume present
+      if (wanted >= nonPlay && nonPlay > 0) r.sitting.push(p.id);
+      else if (wanted > 0 && nonPlay > wanted) {
+        // Late-arrival bias: put absences first, sits on the later non-play rounds.
+        const already = s.rounds.filter(x => x !== r && x.type !== 'medal' && x.status !== 'upcoming' && (x.sitting || []).includes(p.id)).length;
+        const laterNonPlay = scored.filter(x => x.n > r.n && !(x.matches.some(m => [...m.t1, ...m.t2].includes(p.id)))).length;
+        // Sit if we still need this many sits in this + later non-play rounds
+        if (wanted - already > laterNonPlay) r.sitting.push(p.id);
+        else ambiguous++;
+      }
+    }
+  }
+  notes.push('Sitters were not listed in this older CSV, so they were inferred from who was not on court and the sit counts in the standings.');
+  if (ambiguous) notes.push('If someone left early rather than arrived late, a sit might be on the wrong round. You can fix that with Sub / swap players.');
+}
+
+function inferSettings(s, notes) {
+  const finals = [];
+  for (const r of s.rounds) for (const m of r.matches) if (m.status === 'final' && m.kind !== 'cutthroat' && !m.capped && Number.isInteger(m.s1) && Number.isInteger(m.s2)) finals.push(m);
+  if (finals.length) {
+    const his = finals.map(m => Math.max(m.s1, m.s2));
+    const exact = {};
+    for (const t of [11, 15, 21, 7, 9]) exact[t] = his.filter(h => h === t).length;
+    let gameTo = [11, 15, 21, 7, 9].sort((a, b) => exact[b] - exact[a] || a - b)[0];
+    if (!exact[gameTo]) {
+      const near = {};
+      for (const t of [11, 15, 21, 7, 9]) near[t] = his.filter(h => h >= t && h - t <= 8).length;
+      gameTo = [11, 15, 21, 7, 9].sort((a, b) => near[b] - near[a] || a - b)[0];
+      if (near[gameTo]) s.settings.gameTo = gameTo;
+    } else s.settings.gameTo = gameTo;
+    const tight = finals.some(m => Math.abs(m.s1 - m.s2) === 1 && Math.max(m.s1, m.s2) >= (s.settings.gameTo || 11));
+    if (tight) s.settings.winBy = 1;
+  }
+  notes.push('Game settings (time cap, mixed preference, and similar) were not in this older CSV, so defaults were used' + (finals.length ? ' (game to ' + s.settings.gameTo + ', win by ' + s.settings.winBy + ' inferred from the scores)' : '') + '. You can change them on the Settings tab.');
+}
+
+function compareStandings(s, standings, notes) {
+  if (!standings.length) return;
+  const got = new Map(S.computeStandings(s).map(x => [x.name.toLowerCase(), x]));
+  let mismatch = 0, missing = 0;
+  for (const { row, map: hm } of standings) {
+    const name = (cell(row, hm, 'player') || cell(row, hm, 'name') || '').trim();
+    if (!name) continue;
+    const g = got.get(name.toLowerCase());
+    if (!g) { missing++; continue; }
+    const num = k => { const v = parseInt(cell(row, hm, k), 10); return Number.isInteger(v) ? v : null; };
+    const w = num('w'), l = num('l'), pf = num('pf'), pa = num('pa'), sits = num('sits'), gp = num('games') != null ? num('games') : num('gp');
+    if ((w != null && w !== g.w) || (l != null && l !== g.l) || (pf != null && pf !== g.pf) || (pa != null && pa !== g.pa) || (sits != null && sits !== g.sits) || (gp != null && gp !== g.gp)) mismatch++;
+  }
+  if (mismatch) notes.push('Standings recomputed from the games differ from the standings printed in the CSV for ' + mismatch + ' player' + (mismatch === 1 ? '' : 's') + ' (often a missing sit or a medal-counts setting). The games themselves were imported; you can edit scores if something looks off.');
+}
+
+const api = { act, publicView, newSessionObj, csv, importCsv, parseCsvText, rid, endSession, reopenSession, parseCourts, courtChangePlan, leavePlayer };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PLEngine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+// First-use terms gate and shared Terms text. Version bumps re-prompt.
+(function (root) {
+  'use strict';
+  const VERSION = 1;
+  const DATE = '2026-12-05';
+  const KEY = 'pz-terms-v1';
+  const SUMMARY = ["Pickleball Zero is a free tool for organizing games, provided as is, with no promises about scores, standings, or uptime.", "Play is at your own risk. The app only organizes games; you are responsible for your own health and safety.", "Names and scores stay on this device, and in a hosted database if you use the multi-phone version. Only enter names of people who agree, and do not enter sensitive personal information. Anyone with a session link can see that session.", "By tapping I agree, you accept the Terms."];
+  const FULL_HTML = "<p class=\"muted\">Effective December 5, 2026</p>\n<p>These terms are between you and <b>Pickleball Zero</b>. They apply to this website and the Pickleball Zero apps, including the one-device, offline, and multi-phone versions.</p>\n<p>Questions? Open a <a href=\"https://github.com/Pickleball-Zero/pickleball-zero.github.io/issues\">GitHub issue on the project</a>.</p>\n\n<h2>A free service, provided as is</h2>\n<p>Pickleball Zero is free. It is provided \u201cas is\u201d and \u201cas available.\u201d We make no warranties, express or implied, including about the accuracy of scores, standings, or schedules, or about uptime or that the service will be error-free or uninterrupted.</p>\n\n<h2>Limitation of liability</h2>\n<p>To the fullest extent the law allows, Pickleball Zero is not liable for indirect, incidental, special, or consequential damages, for lost data, or for disputes over results or standings, whether or not we were told that such harm might happen. Your only remedy for dissatisfaction is to stop using the service.</p>\n\n<h2>Play at your own risk</h2>\n<p>Pickleball is a physical activity. You play at your own risk. This app only organizes games. It does not supervise play or provide medical or safety advice. Players are responsible for their own health, safety, and any injuries. If you have any doubt about whether you should play, consult a doctor first.</p>\n\n<h2>Your data</h2>\n<p>Player names and scores are stored on the device you use. If you use the multi-phone version, they are also stored in a hosted database so other phones in the session can see them.</p>\n<p>Only enter names of people who agree to be included. Do not enter sensitive personal information (for example, medical details, payment data, or government ID numbers).</p>\n<p>Sessions may be deleted at any time. Anyone who has a link to a session can see that session, including names, games, and scores. Share organizer links only with people you trust.</p>\n\n<h2>Acceptable use</h2>\n<p>Do not abuse the service, try to disrupt it, break into it, or overload it. Do not impersonate another person or misrepresent who you are.</p>\n\n<h2>No affiliation</h2>\n<p>Pickleball Zero is not affiliated with DUPR, USA Pickleball, any city, parks department, or other government body, or any facility or club.</p>\n\n<h2>Changes to these terms</h2>\n<p>These terms may change. If they do, we may ask you to accept the new version before you keep using the app. Continued use after a change means you accept the updated terms.</p>\n\n<h2>Severability</h2>\n<p>If a court finds any part of these terms unenforceable, the rest still applies.</p>\n\n<p class=\"small muted\">This page is for your information and is not legal advice.</p>";
+
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  function isOfflinePage() {
+    try { return /offline\.html$/i.test(location.pathname) || location.protocol === 'file:'; } catch (e) { return false; }
+  }
+  function isLiveApp() {
+    try { return !!root.PL_REMOTE || /\/live\/?$/i.test(location.pathname); } catch (e) { return false; }
+  }
+  function termsUrl() {
+    if (isOfflinePage()) return '#/terms';
+    if (isLiveApp()) return '../terms.html';
+    return 'terms.html';
+  }
+  function read() {
+    try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
+  }
+  function ok() {
+    const v = read();
+    return !!(v && Number(v.version) === VERSION);
+  }
+  function accept() {
+    const rec = { version: VERSION, date: DATE, acceptedAt: new Date().toISOString() };
+    try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { }
+    return rec;
+  }
+
+  function addFooter() {
+    if (document.querySelector('.site-foot')) return;
+    if (!document.body) return;
+    const f = document.createElement('footer');
+    f.className = 'site-foot noprint';
+    const href = termsUrl();
+    const ext = href.indexOf('terms.html') >= 0;
+    f.innerHTML = '<a href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>Terms</a>';
+    document.body.appendChild(f);
+  }
+
+  let gateEl = null, untrap = null, pending = [];
+  function focusables(el) {
+    return [...el.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter(n => !n.disabled && n.getAttribute('aria-hidden') !== 'true' && n.offsetParent !== null);
+  }
+  function trap(el) {
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; }
+      if (e.key !== 'Tab') return;
+      const list = focusables(el);
+      if (!list.length) { e.preventDefault(); return; }
+      const first = list[0], last = list[list.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !el.contains(document.activeElement))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !el.contains(document.activeElement))) {
+        e.preventDefault(); first.focus();
+      }
+    }
+    el.addEventListener('keydown', onKey);
+    const btn = el.querySelector('#terms-agree');
+    setTimeout(() => { try { (btn || el).focus(); } catch (e) { } }, 0);
+    return () => el.removeEventListener('keydown', onKey);
+  }
+  function lockBackground(on) {
+    document.documentElement.classList.toggle('terms-locked', on);
+    ['header.top', '#app', '#toast', '#modal', 'nav', 'footer.site-foot'].forEach(sel => {
+      document.querySelectorAll(sel).forEach(n => {
+        if (on) {
+          n.setAttribute('aria-hidden', 'true');
+          try { n.inert = true; } catch (e) { }
+        } else {
+          n.removeAttribute('aria-hidden');
+          try { n.inert = false; } catch (e) { }
+        }
+      });
+    });
+  }
+  function hideGate() {
+    if (untrap) { untrap(); untrap = null; }
+    if (gateEl) { gateEl.remove(); gateEl = null; }
+    lockBackground(false);
+  }
+  function finish() {
+    accept();
+    hideGate();
+    const cbs = pending.slice(); pending = [];
+    cbs.forEach(fn => { try { fn(); } catch (e) { } });
+  }
+  function showGate(cb) {
+    if (typeof cb === 'function') pending.push(cb);
+    if (gateEl) return;
+    lockBackground(true);
+    const ext = termsUrl().indexOf('terms.html') >= 0;
+    const link = ext
+      ? '<a href="' + esc(termsUrl()) + '" target="_blank" rel="noopener" id="terms-full-link">Read the full Terms of Use</a>'
+      : '<button type="button" class="linkish" id="terms-full-link">Read the full Terms of Use</button>';
+    const el = document.createElement('div');
+    el.id = 'terms-gate';
+    el.className = 'modal terms-gate';
+    el.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="terms-title" tabindex="-1">' +
+      '<h2 id="terms-title" style="margin-top:0">Before you start</h2>' +
+      '<div class="terms-summary">' + SUMMARY.map(p => '<p>' + esc(p) + '</p>').join('') + '</div>' +
+      '<p class="small">' + link + '</p>' +
+      '<div id="terms-full" class="terms-full" hidden><article>' + FULL_HTML + '</article></div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn grow" id="terms-agree">I agree</button></div>' +
+      '<p class="small muted" style="margin:10px 0 0">Effective December 5, 2026 · Pickleball Zero</p>' +
+      '</div>';
+    document.body.appendChild(el);
+    gateEl = el;
+    const sheet = el.querySelector('.sheet');
+    const agree = el.querySelector('#terms-agree');
+    agree.addEventListener('click', finish);
+    const fl = el.querySelector('#terms-full-link');
+    if (fl && fl.tagName === 'BUTTON') {
+      fl.addEventListener('click', () => {
+        const box = el.querySelector('#terms-full');
+        const open = box.hidden;
+        box.hidden = !open;
+        fl.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) box.scrollIntoView({ block: 'nearest' });
+      });
+      fl.setAttribute('aria-expanded', 'false');
+      fl.setAttribute('aria-controls', 'terms-full');
+    }
+    untrap = trap(sheet);
+  }
+  function ensure(cb) {
+    if (ok()) { if (typeof cb === 'function') cb(); return; }
+    const go = () => showGate(cb);
+    if (document.body) go();
+    else document.addEventListener('DOMContentLoaded', go);
+  }
+  function renderInto(el) {
+    if (!el) return;
+    el.innerHTML = '<article class="terms-article"><h1>Terms of Use</h1>' + FULL_HTML + '</article>';
+  }
+
+  root.PZTerms = { ok, ensure, accept, read, version: VERSION, date: DATE, termsUrl, fullHtml: () => FULL_HTML, summary: () => SUMMARY.slice(), renderInto, key: KEY };
+
+  function start() {
+    addFooter();
+    if (document.body && document.body.id === 'terms-page') return;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+'use strict';
+(() => {
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+const app = $('#app');
+const LOCAL = !!window.PL_LOCAL;
+const REMOTE = !!window.PL_REMOTE;
+const HOME = REMOTE ? '#/' : '/';
+const sl = (id, view, key) => (REMOTE ? '#/s/' : '/s/') + id + (view ? '/' + view : '') + (key ? '?key=' + encodeURIComponent(key) : '');
+const abs = u => REMOTE ? location.origin + location.pathname + u : location.origin + u;
+const go = u => { if (REMOTE) { location.hash = u.slice(1); } else location.href = u; };
+const vlink = (view) => LOCAL ? '#/' + (view || 'player') : sl(S.id, view);
+
+let S = null, route = null, KEY = null, tab = LS.get('pz-tab', 'board'), es = null, pollT = null, sseOK = false;
+
+// theme
+function applyTheme() { const t = LS.get('pz-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; }
+applyTheme(); $('#theme').onclick = () => { LS.set('pz-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); };
+
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), ms); }
+
+function parseRoute() {
+  if (LOCAL) { const v = (location.hash.replace(/^#\/?/, '') || 'admin'); return { view: ['admin', 'tv', 'player', 'print', 'terms'].includes(v) ? v : 'admin', id: window.PLLocal.currentId(), key: 'local' }; }
+  let pathPart = location.pathname, qs = location.search;
+  if (REMOTE) { const h = location.hash.replace(/^#/, ''); const i = h.indexOf('?'); pathPart = i >= 0 ? h.slice(0, i) : h; qs = i >= 0 ? h.slice(i) : ''; }
+  const m = pathPart.match(/^\/s\/([a-f0-9]{10,16})(?:\/(admin|tv|print))?\/?$/);
+  if (!m) return { view: 'home' };
+  const id = m[1]; const q = new URLSearchParams(qs);
+  let view = m[2] || 'player';
+  if (q.get('key')) { LS.set('pz-key-' + id, q.get('key')); }
+  return { view, id, key: view === 'admin' || view === 'print' ? (q.get('key') || LS.get('pz-key-' + id, null)) : null };
+}
+
+async function api(path, opts = {}) {
+  if (LOCAL) return window.PLLocal.api(path, opts);
+  if (REMOTE) return window.PLRemote.api(path, opts, KEY);
+  const h = { 'Content-Type': 'application/json' }; if (KEY) h['X-Admin-Key'] = KEY;
+  const r = await fetch(path, { ...opts, headers: h, cache: 'no-store' });
+  let j = null; try { j = await r.json(); } catch (e) { }
+  if (!r.ok || (j && j.error)) { const e = new Error((j && j.error) || ('HTTP ' + r.status)); e.status = (j && j.status) || r.status; e.data = j; throw e; }
+  return j;
+}
+async function load() {
+  try { const j = await api('/api/s/' + route.id); setState(j); $('#live').className = 'live ' + (sseOK ? 'on' : ''); }
+  catch (e) { if (e.status === 404) { app.innerHTML = `<div class="card"><h1>Session not found</h1><p>This session may have been deleted. <a href="${HOME}">Go home</a></p></div>`; stopLive(); }
+    else if (e.status === 403) { app.innerHTML = `<div class="card"><h1>Organizer link not valid</h1><p>The key in this link is wrong. <a href="${sl(route.id)}">Open the player view</a></p></div>`; stopLive(); }
+    else $('#live').className = 'live off'; }
+}
+let lastLoad = 0, autoBusy = false;
+function setState(j) {
+  lastLoad = Date.now();
+  if (S && S.id === j.id && j.version < S.version) return;
+  S = j; document.title = S.name + ' · Pickleball Zero'; $('#sessname').textContent = S.name + (S.demo ? ' (demo)' : '');
+  render();
+  if (REMOTE) maybeAutoAdvance();
+}
+// Players' scores are saved by the database; the organizer's open device starts the next round when auto-advance is on.
+function maybeAutoAdvance() {
+  if (!route || route.view !== 'admin' || !S || S.ended || !S.settings.autoAdvance || autoBusy) return;
+  const c = cur(); if (!c || !c.matches.length || !c.matches.every(m => m.status === 'final')) return;
+  autoBusy = true; act({ type: 'advance' }, true).then(() => toast('All courts reported — next round started')).catch(() => { }).finally(() => { autoBusy = false; });
+}
+let unsub = null;
+function startLive() {
+  stopLive();
+  if (LOCAL) { window.addEventListener('storage', () => load()); return; }
+  if (REMOTE) {
+    const id = route.id;
+    unsub = window.PLRemote.subscribe(id, v => { if (!route || route.id !== id) return; if (!S || v !== S.version) load(); }, ok => { sseOK = ok; $('#live').className = 'live ' + (ok ? 'on' : 'off'); });
+    // 5-second polling fallback (slower when Realtime is connected)
+    pollT = setInterval(() => { if (document.visibilityState !== 'visible') return; if (!sseOK || Date.now() - lastLoad > 20000) load(); }, 5000);
+    return;
+  }
+  try {
+    es = new EventSource('/api/s/' + route.id + '/events');
+    es.addEventListener('v', ev => { sseOK = true; $('#live').className = 'live on'; if (!S || +ev.data !== S.version) load(); });
+    es.onerror = () => { sseOK = false; $('#live').className = 'live off'; };
+  } catch (e) { }
+  pollT = setInterval(() => { if (!sseOK || document.visibilityState === 'visible') load(); }, sseOK ? 8000 : 4000);
+}
+function stopLive() { if (es) es.close(); es = null; clearInterval(pollT); if (unsub) { unsub(); unsub = null; } sseOK = false; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && route && route.id) load(); });
+setInterval(tickTimers, 1000);
+
+async function act(a, quiet) {
+  try { const j = await api('/api/s/' + route.id + '/action', { method: 'POST', body: JSON.stringify(a) }); setState(j); if (!quiet) toast('Saved'); return j; }
+  catch (e) { if (e.status === 409) throw e; toast(e.message, 4500); throw e; }
+}
+
+// ---------- helpers
+const P = id => (S.players.find(p => p.id === id) || { name: '?' });
+const nm = id => esc(P(id).name);
+const cur = () => S.rounds.find(r => r.status === 'playing');
+const upc = () => S.rounds.find(r => r.status === 'upcoming');
+const lastMedal = () => [...S.rounds].reverse().find(r => r.type === 'medal');
+const me = () => LS.get('pz-me-' + route.id, '');
+const roundLabel = r => r.type === 'medal' ? 'Medal round' : r.type === 'bonus' ? `Round ${r.n} · Bonus (by standings)` : `Round ${r.n}`;
+function matchOf(r, id) { return r && r.matches.find(m => [...m.t1, ...m.t2].includes(id)); }
+function sideText(ids) { return ids.map(nm).join(' &amp; '); }
+
+function courtCard(r, m, opts = {}) {
+  const fin = m.status === 'final', ct = m.kind === 'cutthroat';
+  const mine = opts.me && [...m.t1, ...m.t2].includes(opts.me);
+  const w1 = fin && m.s1 > m.s2, w2 = fin && m.s2 > m.s1;
+  const medal = m.medal ? `<span class="pill ${m.medal}">${m.medal === 'gold' ? '🥇 Gold match' : '🥉 Bronze match'}</span>` : '';
+  const kind = m.kind === 'singles' ? '<span class="pill">Singles</span>' : ct ? '<span class="pill">Cut-throat (3 players)</span>' : '';
+  let body;
+  if (ct) body = `<div class="team t1"><span class="nm">${m.t1.map((id, i) => nm(id) + (fin && m.scores ? ` <b>${m.scores[i]}</b>` : '')).join(' · ')}</span></div><div class="small muted">Each player keeps their own score. Counts as games played only.</div>`;
+  else body = `<div class="team t1 ${w1 ? 'win' : ''}"><span class="nm">${sideText(m.t1)}</span><span class="sc">${fin ? m.s1 : ''}</span></div><div class="vs">vs</div><div class="team t2 ${w2 ? 'win' : ''}"><span class="nm">${sideText(m.t2)}</span><span class="sc">${fin ? m.s2 : ''}</span></div>`;
+  let foot = '';
+  if (opts.scorable) {
+    if (m.status === 'skipped') foot = `<span class="pill warn">Skipped</span>`;
+    foot += `<div class="row" style="margin-top:8px"><button class="btn ${fin ? 'sec sm' : ''}" data-score="${m.id}">${fin ? 'Fix score' : 'Enter score'}</button>${opts.admin && fin ? `<button class="btn bad sm" data-clear="${m.id}">Clear</button>` : ''}</div>`;
+    if (fin) foot += `<div class="small muted">Entered by ${esc(m.by || '?')}${m.capped ? ' · time cap' : ''}</div>`;
+  } else if (m.status === 'skipped') foot = `<span class="pill warn">Skipped</span>`;
+  return `<div class="court ${fin ? 'done' : ''} ${mine ? 'mine' : ''}"><div class="cn"><span>Court <b>${esc(m.court)}</b></span><span>${medal}${kind}${fin ? ' <span class="pill ok">Final</span>' : ''}</span></div>${body}${foot}</div>`;
+}
+function sittingBox(r, label = 'Sitting out / sub') {
+  if (!r.sitting || !r.sitting.length) return '';
+  return `<div class="sitting">🪑 ${label}: ${r.sitting.map(nm).join(', ')}</div>`;
+}
+function timerHTML(r) {
+  if (!r || !r.startedAt) return '';
+  return `<span class="timer" data-start="${r.startedAt}" data-cap="${S.settings.timeCapMin || 0}"></span>`;
+}
+function tickTimers() {
+  const skew = S && S.serverTime ? 0 : 0;
+  document.querySelectorAll('.timer[data-start]').forEach(el => {
+    const el_ms = Date.now() - +el.dataset.start + skew, cap = +el.dataset.cap * 60000;
+    const f = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    if (cap) { const left = cap - el_ms; el.textContent = left >= 0 ? '⏱ ' + f(left) + ' left' : '⏱ Time! +' + f(-left); el.classList.toggle('over', left < 0); }
+    else el.textContent = '⏱ ' + f(el_ms);
+  });
+}
+function standingsTable(limit) {
+  const rows = S.standings.filter(s => s.gp > 0 || s.active);
+  if (!rows.length) return '<p class="muted">No games yet.</p>';
+  const list = limit ? rows.slice(0, limit) : rows;
+  return `<div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th>W</th><th>L</th><th>PD</th>${limit ? '' : '<th>PF</th><th>PA</th><th>GP</th><th>Sat</th>'}</tr></thead><tbody>${list.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}${s.active ? '' : ' <span class="small muted">(out)</span>'}</td><td>${s.w}</td><td>${s.l}</td><td>${s.pd > 0 ? '+' : ''}${s.pd}</td>${limit ? '' : `<td>${s.pf}</td><td>${s.pa}</td><td>${s.gp}</td><td>${s.sits}</td>`}</tr>`).join('')}</tbody></table></div>${S.teamStandings.length && !limit ? `<h3>Fixed teams</h3><div class="tablewrap"><table><thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PD</th></tr></thead><tbody>${S.teamStandings.map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.name)}</td><td>${t.w}</td><td>${t.l}</td><td>${t.pd}</td></tr>`).join('')}</tbody></table></div>` : ''}<p class="small muted">Ranked by win %, then wins, point differential (PD), points for. Fixed-team partners share their team's results.${S.settings.medalCounts ? '' : ' Medal games are not counted.'}</p>`;
+}
+function podiumHTML() {
+  const r = lastMedal(); if (!r || r.status === 'upcoming') return '';
+  const g = r.matches.find(m => m.medal === 'gold'), b = r.matches.find(m => m.medal === 'bronze');
+  if (!g || g.status !== 'final') return '';
+  const W = m => m.s1 > m.s2 ? m.t1 : m.t2, L = m => m.s1 > m.s2 ? m.t2 : m.t1;
+  return `<div class="card"><h2>🏆 Podium</h2><div class="podium"><div class="s">🥈<br>${sideText(L(g))}</div><div class="g">🥇<br>${sideText(W(g))}</div>${b && b.status === 'final' ? `<div class="b">🥉<br>${sideText(W(b))}</div>` : '<div class="b">🥉<br><span class="small">bronze pending</span></div>'}</div></div>`;
+}
+function playerLink() { return LOCAL ? location.href.split('#')[0] + '#/player' : abs(sl(S.id)); }
+function qrImg(u, size = 200) { if (LOCAL) return ''; if (REMOTE) return `<div class="qr" style="width:${size}px;height:${size}px" role="img" aria-label="QR code for ${esc(u)}">${window.PLRemote.qrSvg(u)}</div>`; return `<div class="qr"><img src="/qr.svg?t=${encodeURIComponent(u)}" alt="QR code for ${esc(u)}" style="width:${size}px;height:${size}px"></div>`; }
+
+// keep typed values across re-renders
+function snapshotInputs() { const o = {}; app.querySelectorAll('[data-keep]').forEach(el => o[el.dataset.keep] = { v: el.value, f: document.activeElement === el, s: el.selectionStart }); return o; }
+function restoreInputs(o) { for (const k in o) { const el = app.querySelector(`[data-keep="${k}"]`); if (!el) continue; el.value = o[k].v; if (o[k].f) { el.focus(); try { el.setSelectionRange(o[k].s, o[k].s); } catch (e) { } } } }
+
+function render() {
+  if (!S) return;
+  if (app.contains(document.activeElement) && document.activeElement.matches('input:not([data-keep]),select') && route.view === 'admin' && tab === 'players') { pendingRender = true; return; }
+  const snap = snapshotInputs();
+  if (route.view === 'tv') renderTV(); else if (route.view === 'print') renderPrint(); else if (route.view === 'admin') renderAdmin(); else renderPlayer();
+  restoreInputs(snap); tickTimers();
+}
+let pendingRender = false;
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) { pendingRender = false; render(); } }, 50));
+
+// ---------- PLAYER VIEW
+function renderPlayer() {
+  if (S.ended) {
+    const myId = me();
+    const ps = S.players.filter(p => !p.removed).sort((a, b) => a.name.localeCompare(b.name));
+    app.innerHTML = `
+    <div class="card row"><label for="mesel" class="grow"><b>I am</b></label><select id="mesel" class="grow"><option value="">— pick your name —</option>${ps.map(p => `<option value="${p.id}" ${p.id === myId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    ${endedBanner()}
+    ${podiumHTML()}
+    <h2>Final standings</h2><div class="card">${standingsTable()}</div>
+    <div class="card noprint"><h3>Share this page</h3><div class="row"><button class="btn sec" id="sharebtn">Share link</button><a class="btn sec" href="${vlink('tv')}">TV mode</a></div></div>`;
+    $('#mesel').onchange = e => { LS.set('pz-me-' + route.id, e.target.value); render(); };
+    const sb = $('#sharebtn'); if (sb) sb.onclick = sharePlayer;
+    return;
+  }
+  const c = cur(), u = upc(), myId = me();
+  const ps = S.players.filter(p => !p.removed).sort((a, b) => a.name.localeCompare(b.name));
+  let mine = '';
+  if (myId && P(myId).name !== '?') {
+    const mc = matchOf(c, myId), mu = matchOf(u, myId);
+    const desc = (r, m) => { if (!r) return '<span>Not scheduled yet</span>'; if (!m) return r.sitting.includes(myId) ? '<span class="big">🪑 Sitting out (sub)</span>' : '<span>Not in this round (checked out?)</span>';
+      const mySide = m.t1.includes(myId) ? m.t1 : m.t2, opp = m.t1.includes(myId) ? m.t2 : m.t1;
+      if (m.kind === 'cutthroat') return `<span class="big">Court ${esc(m.court)}</span><br>Cut-throat with ${m.t1.filter(x => x !== myId).map(nm).join(' &amp; ')}`;
+      return `<span class="big">Court ${esc(m.court)}</span><br>${mySide.length > 1 ? 'Partner: <b>' + mySide.filter(x => x !== myId).map(nm).join('') + '</b><br>' : ''}vs <b>${sideText(opp)}</b>${m.status === 'final' ? `<br>Final: ${m.t1.includes(myId) ? m.s1 + '–' + m.s2 : m.s2 + '–' + m.s1}` : ''}`; };
+    mine = `<div class="mycard"><div class="row"><div class="grow"><div class="small">NOW ${c ? '· ' + esc(roundLabel(c)) : ''}</div>${desc(c, mc)}</div>${mc && mc.status !== 'final' && S.settings.allowPlayerScores ? `<button class="btn" data-score="${mc.id}">Enter score</button>` : ''}</div><hr style="border-color:rgba(255,255,255,.4)"><div class="small">UP NEXT</div>${desc(u, mu)}</div>`;
+    if (!P(myId).active) mine += `<div class="warnbox">You're checked out. Ask the organizer to check you in.</div>`;
+  }
+  app.innerHTML = `
+  <div class="card row"><label for="mesel" class="grow"><b>I am</b></label><select id="mesel" class="grow"><option value="">— pick your name —</option>${ps.map(p => `<option value="${p.id}" ${p.id === myId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+  ${mine}
+  ${podiumHTML()}
+  ${c ? `<h2>Now playing · ${esc(roundLabel(c))} ${timerHTML(c)}</h2><div class="courts">${c.matches.map(m => courtCard(c, m, { me: myId, scorable: S.settings.allowPlayerScores })).join('')}</div>${sittingBox(c)}` : `<div class="card"><h2>Waiting to start</h2><p class="muted">The organizer hasn't started round 1 yet. This page updates by itself.</p></div>`}
+  ${u ? `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, { me: myId })).join('')}</div>${sittingBox(u, 'Sitting next')}<p class="small muted">Up next can still change if people check in or out.</p>` : ''}
+  <h2>Standings</h2><div class="card">${standingsTable()}</div>
+  <div class="card noprint"><h3>Share this page</h3><div class="row"><button class="btn sec" id="sharebtn">Share link</button><a class="btn sec" href="${vlink('tv')}">TV mode</a></div><div style="margin-top:10px">${qrImg(playerLink(), 170)}</div></div>`;
+  $('#mesel').onchange = e => { LS.set('pz-me-' + route.id, e.target.value); render(); };
+  $('#sharebtn').onclick = sharePlayer;
+}
+async function sharePlayer() { const u = playerLink(); if (navigator.share) { try { await navigator.share({ title: S.name, text: 'Pickleball Zero: courts, scores and standings', url: u }); return; } catch (e) { } } copy(u); }
+function copy(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Link copied')).catch(() => { prompt('Copy this link:', t); }); }
+
+// ---------- SCORE MODAL
+function openScore(mid) {
+  if (S && S.ended) { toast('This session has ended. Reopen it to change scores.'); return; }
+  let r, m; for (const rr of S.rounds) for (const mm of rr.matches) if (mm.id === mid) { r = rr; m = mm; }
+  if (!m) return;
+  const admin = route.view === 'admin';
+  const ct = m.kind === 'cutthroat';
+  const modal = $('#modal'); modal.hidden = false;
+  const side = (lbl, val, id) => `<div class="side"><div class="nm">${lbl}</div><div class="score-chips" role="group" aria-label="Set score for ${esc(lbl.replace(/<[^>]+>/g, ''))}"><button type="button" class="chip-set" data-set="${id}" data-v="11" aria-label="Set score to 11">+11</button><button type="button" class="chip-set" data-set="${id}" data-v="6" aria-label="Set score to 6">+6</button></div><div class="stepper"><button type="button" data-step="${id}" data-d="-1" aria-label="minus 1">−1</button><input id="${id}" type="number" inputmode="numeric" min="0" max="99" value="${val}" aria-label="score for ${esc(lbl.replace(/<[^>]+>/g, ''))}"><button type="button" data-step="${id}" data-d="1" aria-label="plus 1">+1</button></div></div>`;
+  const sides = ct ? m.t1.map((id, i) => side(nm(id), m.scores ? m.scores[i] : 0, 'sc' + i)).join('') : side(sideText(m.t1), m.s1 ?? 0, 'sc0') + side(sideText(m.t2), m.s2 ?? 0, 'sc1');
+  modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Enter score"><h2 style="margin-top:0">Court ${esc(m.court)} score</h2><p class="small muted">Game to ${S.settings.gameTo}, win by ${S.settings.winBy}.</p><div class="scorer">${sides}</div>
+  ${ct ? '' : `<label class="chk"><input type="checkbox" id="capped" ${m.capped ? 'checked' : ''}> Time cap (game ended early on time)</label>`}
+  ${admin ? `<label class="chk"><input type="checkbox" id="force"> Organizer override (skip score rules)</label>` : ''}
+  <div id="scerr" class="warnbox" hidden></div>
+  <div class="row" style="margin-top:12px"><button class="btn grow" id="scsave">Save score</button><button class="btn sec" id="sccancel">Cancel</button></div></div>`;
+  const close = () => { modal.hidden = true; modal.innerHTML = ''; };
+  $('#sccancel').onclick = close; modal.onclick = e => { if (e.target === modal) close(); };
+  const markChips = () => {
+    modal.querySelectorAll('[data-set]').forEach(b => {
+      const i = $('#' + b.dataset.set);
+      b.setAttribute('aria-pressed', i && String(+i.value) === b.dataset.v ? 'true' : 'false');
+    });
+  };
+  modal.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.step); i.value = Math.max(0, Math.min(99, (+i.value || 0) + +b.dataset.d)); markChips(); });
+  modal.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.set); if (i) { i.value = b.dataset.v; markChips(); } });
+  modal.querySelectorAll('input[type=number]').forEach(i => { i.onfocus = () => i.select(); i.oninput = markChips; });
+  markChips();
+  let baseAt = m.at;
+  const save = async (over) => {
+    const a = { type: admin ? 'setScoreAdmin' : 'score', matchId: m.id, by: admin ? 'Organizer' : (me() ? P(me()).name : 'Player'), baseAt: over ? over : baseAt };
+    if (ct) a.scores = [0, 1, 2].map(i => +$('#sc' + i).value); else { a.s1 = +$('#sc0').value; a.s2 = +$('#sc1').value; a.capped = $('#capped').checked; if (admin) a.force = $('#force').checked; }
+    const btn = $('#scsave'); btn.disabled = true;
+    try { await act(a, true); toast('Score saved ✓'); close(); }
+    catch (e) {
+      btn.disabled = false;
+      const box = $('#scerr'); box.hidden = false;
+      if (e.status === 409 && e.data && e.data.current) { const c = e.data.current; box.innerHTML = `${esc(e.message)} <div class="row" style="margin-top:8px"><button class="btn warn sm" id="screp">Replace with mine</button><button class="btn sec sm" id="sckeep">Keep theirs</button></div>`; $('#screp').onclick = () => save(c.at); $('#sckeep').onclick = close; }
+      else { box.textContent = e.message; if (/time cap/i.test(e.message) && $('#capped')) box.innerHTML += ' <button class="btn sm sec" id="capnow">It was a time cap</button>', $('#capnow').onclick = () => { $('#capped').checked = true; save(); }; }
+    }
+  };
+  $('#scsave').onclick = () => save();
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-score]'); if (s) { openScore(s.dataset.score); return; }
+  const c = e.target.closest('[data-clear]'); if (c && confirm('Clear this score?')) act({ type: 'clearScore', matchId: c.dataset.clear });
+});
+
+// ---------- ADMIN
+function renderAdmin() {
+  const tabs = [['board', 'Board'], ['players', `Players (${S.players.filter(p => p.active && !p.removed).length})`], ['courts', `Courts (${S.courts.length})`], ['settings', 'Settings'], ['share', 'Share'], ['data', 'Data']];
+  let h = `<div class="tabs noprint" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  h += ({ board: adminBoard, players: adminPlayers, courts: adminCourts, settings: adminSettings, share: adminShare, data: adminData }[tab] || adminBoard)();
+  app.innerHTML = h;
+  app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; LS.set('pz-tab', tab); render(); window.scrollTo(0, 0); });
+  bindAdmin();
+}
+function checklist() {
+  const items = [];
+  const act = S.players.filter(p => p.active && !p.removed).length;
+  if (!S.players.length) items.push('Add players on the <b>Players</b> tab.');
+  else if (act < 2) items.push('Check players in on the <b>Players</b> tab.');
+  if (!S.courts.length) items.push('Pick court numbers on the <b>Courts</b> tab.');
+  return items;
+}
+function endSessionCard() {
+  return `<div class="card row" style="border-width:2px;border-color:var(--brand)"><span class="grow"><b>Done playing?</b> End the session to drop any unplayed rounds (including a generated next round with no scores) and freeze the standings. You can reopen it later.</span><button class="btn" data-act="endSession">End session</button></div>`;
+}
+function endedBanner(opts) {
+  const when = S.endedAt ? ' · ' + new Date(S.endedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const reopen = opts && opts.reopen ? `<div class="row"><button class="btn sec" data-act="reopen">Reopen session</button></div>` : '';
+  return `<div class="card"><h1 style="margin-top:0">Final results</h1><p>This session has ended${when}. Standings are from the completed rounds only. Unplayed rounds were removed.</p>${reopen}</div>`;
+}
+function adminBoard() {
+  if (S.ended) {
+    const done = S.rounds.filter(r => r.status === 'done' || r.matches.some(m => m.status === 'final')).slice().reverse();
+    return endedBanner({ reopen: true }) + podiumHTML() + `<h2>Final standings</h2><div class="card">${standingsTable()}</div>`
+      + (done.length ? `<h2>Rounds</h2>${done.map(r => `<details class="card" open><summary><b>${esc(roundLabel(r))}</b> · ${r.matches.filter(m => m.status === 'final').length}/${r.matches.length} scored</summary><div class="courts" style="margin-top:8px">${r.matches.map(m => courtCard(r, m, { scorable: false, admin: false })).join('')}</div>${sittingBox(r, 'Sat out')}</details>`).join('')}` : '');
+  }
+  const c = cur(), u = upc();
+  let h = '';
+  const hasResults = S.rounds.some(r => r.matches.some(m => m.status === 'final'));
+  if (hasResults) h += endSessionCard();
+  if (S.demo) h += `<div class="warnbox">This is a <b>demo session</b> with made-up names. Delete it on the Data tab when you're done exploring.</div>`;
+  const todo = checklist();
+  if (!c && !S.rounds.some(r => r.status === 'done')) {
+    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
+  }
+  if (c) {
+    const outIn = [...c.matches.flatMap(m => [...m.t1, ...m.t2])].filter(id => !P(id).active);
+    const left = c.matches.filter(m => m.status !== 'final').length;
+    h += `<h2>Now playing · ${esc(roundLabel(c))} ${timerHTML(c)}</h2>`;
+    if (outIn.length) h += `<div class="warnbox">${outIn.map(nm).join(', ')} ${outIn.length > 1 ? 'are' : 'is'} checked out but still on a court. Use <b>Sub / swap</b> below to bring in a sitter.</div>`;
+    h += `<div class="courts">${c.matches.map(m => courtCard(c, m, { scorable: true, admin: true })).join('')}</div>${sittingBox(c)}`;
+    h += swapUI(c);
+    h += `<div class="card row">${left ? `<span class="grow">${left} game${left > 1 ? 's' : ''} still playing</span><button class="btn sec" data-act="advanceForce">Advance anyway</button>` : `<span class="grow"><b>All scores in.</b></span><button class="btn" data-act="advance">Next round ▶</button>`}<button class="btn sec sm" data-act="startTimer">Restart timer</button></div>`;
+  } else if (S.rounds.some(r => r.status === 'done') && !c) {
+    h += `<div class="card row"><span class="grow">No round on court.</span><button class="btn" data-act="advance">Start next round ▶</button></div>`;
+  }
+  if (S.rounds.length) {
+    h += `<h2>Up next ${u ? '· ' + esc(roundLabel(u)) : ''}</h2>`;
+    h += `<div class="card"><div class="row"><span><b>Next round type:</b></span><div class="seg" role="group"><button data-mode="regular" aria-pressed="${S.nextMode === 'regular' && !(u && u.type === 'medal')}">Rotate</button><button data-mode="bonus" aria-pressed="${S.nextMode === 'bonus' && !(u && u.type === 'medal')}">Bonus (by standings)</button></div><button class="btn sec sm" data-act="regen">↻ Reshuffle</button></div>
+    <p class="small muted">Rotate = fair sit-outs, mixed partners, fewest repeats. Bonus = high with high by current standings.</p>
+    <div class="row"><b>Medal matches:</b><select id="medfmt"><option value="individuals">Top 4: #1+#4 vs #2+#3 (bronze #5–8)</option><option value="mixed">Mixed: top 2 men + top 2 women</option><option value="teams">Fixed teams: #1 vs #2 (bronze #3 vs #4)</option></select><button class="btn sec sm" data-act="medal">🥇 Set up medal round</button>${u && u.type === 'medal' ? '<button class="btn bad sm" data-act="cancelMedal">Cancel medal round</button>' : ''}</div></div>`;
+    if (u) h += `${(u.notes || []).map(n => `<div class="warnbox">${esc(n)}</div>`).join('')}<div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}${swapUI(u)}`;
+    else if (S.nextMode === 'none') h += `<p class="muted">Medal round is the last round. Pick a type above to add more rounds.</p>`;
+    else if (S.lastNote) h += `<div class="warnbox">${esc(S.lastNote)}</div>`;
+  }
+  h += podiumHTML();
+  h += `<h2>Standings</h2><div class="card">${standingsTable()}</div>`;
+  const done = S.rounds.filter(r => r.status === 'done').reverse();
+  if (done.length) h += `<h2>Earlier rounds</h2>${done.map(r => `<details class="card"><summary><b>${esc(roundLabel(r))}</b> · ${r.matches.filter(m => m.status === 'final').length}/${r.matches.length} scored</summary><div class="courts" style="margin-top:8px">${r.matches.map(m => courtCard(r, m, { scorable: true, admin: true })).join('')}</div>${sittingBox(r, 'Sat out')}</details>`).join('')}`;
+  return h;
+}
+function swapUI(r) {
+  const inRound = [...r.matches.flatMap(m => [...m.t1, ...m.t2]), ...r.sitting];
+  const others = S.players.filter(p => !p.removed && !inRound.includes(p.id));
+  const opt = ids => ids.map(id => `<option value="${id}">${nm(id)}${P(id).active ? '' : ' (out)'}</option>`).join('');
+  return `<details class="card"><summary><b>Sub / swap players</b> <span class="small muted">(${r.status === 'playing' ? 'this round' : 'next round'})</span></summary><p class="small muted">Swap any two people. Pick a sitter to sub them in; the other person sits.</p><div class="row"><select data-swapa="${r.id}" aria-label="Player out">${opt(inRound)}</select><span>⇄</span><select data-swapb="${r.id}" aria-label="Player in">${opt([...r.sitting, ...inRound.filter(x => !r.sitting.includes(x))])}${others.length ? `<optgroup label="Not in round">${opt(others.map(p => p.id))}</optgroup>` : ''}</select><button class="btn sm" data-swap="${r.id}">Swap</button></div></details>`;
+}
+function adminPlayers() {
+  const ps = S.players.filter(p => !p.removed);
+  const st = new Map(S.standings.map(s => [s.id, s]));
+  const playedRounds = S.rounds.filter(r => r.type !== 'medal' && r.status !== 'upcoming').length;
+  const gps = ps.map(p => (st.get(p.id) || {}).gp || 0), sits = ps.map(p => (st.get(p.id) || {}).sits || 0);
+  const teamOf = id => S.teams.find(t => t.p1 === id || t.p2 === id);
+  const cnt = g => ps.filter(p => p.active && p.g === g).length;
+  let h = `<div class="card"><h2 style="margin-top:0">Add players</h2><p class="small muted">One per line. Add <b>, M</b> or <b>, F</b> after a name for mixed pairing (e.g. <i>Sam, F</i>).</p><textarea data-keep="bulk" id="bulk" placeholder="Alex, M&#10;Jordan, F&#10;Casey"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="bulkAdd">Add players</button></div></div>`;
+  h += `<div class="card"><div class="row"><h2 class="grow" style="margin:0">Roster</h2><span class="pill">${ps.filter(p => p.active).length} in · ${cnt('M')} M · ${cnt('F')} F</span></div><div class="row" style="margin:8px 0"><button class="btn sec sm" data-act="allIn">Check all in</button><button class="btn sec sm" data-act="allOut">Check all out</button></div>
+  <p class="small muted">Tap <b>In/Out</b> for late arrivals and no-shows (the next round updates automatically). If someone leaves for the rest of the session, use <b>Leave</b> — optionally with a replacement who takes their remaining games. That is different from <b>Sub / swap</b> on the Board, which is a one-game fill-in. Games/Sat columns help you spot fairness gaps${playedRounds ? ` (${playedRounds} rounds so far)` : ''}.</p><div class="plist">`;
+  const maxG = Math.max(0, ...gps), minG = Math.min(...gps.length ? gps : [0]);
+  for (const p of ps.sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name))) {
+    const s = st.get(p.id) || { gp: 0, sits: 0 }, t = teamOf(p.id);
+    const low = p.active && maxG - s.gp >= 2;
+    const leftTag = p.leftFromRound ? `<span class="pill">Left from r${p.leftFromRound}${p.replacedBy ? ' · ' + nm(p.replacedBy) : ''}</span>` : (p.joinedFromRound ? `<span class="pill">In from r${p.joinedFromRound}</span>` : '');
+    h += `<div class="pl ${p.active ? '' : 'out'}"><button class="btn sm ${p.active ? '' : 'sec'}" data-in="${p.id}" aria-pressed="${p.active}" style="min-width:64px">${p.active ? 'In' : 'Out'}</button><input class="nm" data-pname="${p.id}" value="${esc(p.name)}" aria-label="Name"><div class="seg" role="group" aria-label="Gender">${['M', 'F', ''].map(g => `<button data-g="${g}" data-pid="${p.id}" aria-pressed="${p.g === g}">${g || '–'}</button>`).join('')}</div><span class="small" title="games played / rounds sat"><span class="fair" style="${low ? 'background:var(--warn);color:#fff' : ''}">${s.gp}</span> games · ${s.sits} sat</span>${t ? '<span class="pill">🔗 fixed</span>' : ''}${leftTag}${S.ended ? '' : `<button class="btn sec sm" data-leave="${p.id}">Leave</button>`}<button class="btn bad sm" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></div>`;
+  }
+  h += `</div></div>`;
+  const free = ps.filter(p => !teamOf(p.id));
+  h += `<div class="card"><h2 style="margin-top:0">Fixed teams</h2><p class="small muted">Partners who stay together all session. They sit out together when needed, or you can sub with Sub / swap.</p>${S.teams.map(t => `<div class="row" style="padding:6px 0"><span class="grow"><b>${nm(t.p1)} &amp; ${nm(t.p2)}</b></span><button class="btn bad sm" data-unteam="${t.id}">Split</button></div>`).join('') || '<p class="muted">None yet.</p>'}
+  <div class="row"><select id="tm1" aria-label="Team player 1"><option value="">Player 1</option>${free.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><select id="tm2" aria-label="Team player 2"><option value="">Player 2</option>${free.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn sm" data-act="team">Make team</button></div></div>`;
+  const removed = S.players.filter(p => p.removed);
+  if (removed.length) h += `<p class="small muted">Removed (kept for history): ${removed.map(p => esc(p.name)).join(', ')}</p>`;
+  return h;
+}
+function adminCourts() {
+  const set = new Set(S.courts);
+  const nums = [...Array.from({ length: 15 }, (_, i) => i + 1), ...S.courts.filter(n => n > 15)];
+  const uniq = [...new Set(nums)];
+  return `<div class="card"><h2 style="margin-top:0">Courts in use</h2><p class="small muted">You can change courts mid-session: drop one, add one, or swap (for example 15 → 12). Finished rounds keep their original court numbers. If the current round is on a court you're retiring and has no scores yet, you'll be asked whether to reassign it. If some games already have scores, those courts stay as they are and the new list starts with the next unplayed round.</p><div class="cgrid">${uniq.map(n => `<button data-court="${n}" aria-pressed="${set.has(n)}" ${S.ended ? 'disabled' : ''}>${n}</button>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><input id="courtlist" data-keep="courtlist" placeholder="e.g. 6, 7, 12" value="${esc(S.courts.join(', '))}" aria-label="Court numbers" ${S.ended ? 'disabled' : ''}><button class="btn sm" data-act="setCourts" ${S.ended ? 'disabled' : ''}>Set courts</button></div>
+  <p><b>Using:</b> ${S.courts.length ? S.courts.map(c => `<span class="pill">Court ${c}</span>`).join(' ') : '<span class="muted">none</span>'}</p></div>`;
+}
+function adminSettings() {
+  const s = S.settings;
+  const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const ck = (id, v, l) => `<label class="chk"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> ${l}</label>`;
+  return `<div class="card"><h2 style="margin-top:0">Session</h2><div class="row"><input id="sname" data-keep="sname" value="${esc(S.name)}" aria-label="Session name" class="grow"><button class="btn sm" data-act="rename">Rename</button></div></div>
+  <div class="card"><h2 style="margin-top:0">Games</h2><div class="row"><label>Game to ${sel('gameTo', [[11, '11'], [15, '15'], [21, '21'], [7, '7'], [9, '9']], s.gameTo)}</label><label>Win by ${sel('winBy', [[2, '2'], [1, '1']], s.winBy)}</label><label>Time cap ${sel('timeCapMin', [[0, 'none'], [10, '10 min'], [12, '12 min'], [15, '15 min'], [18, '18 min'], [20, '20 min'], [25, '25 min']], s.timeCapMin)}</label></div>
+  ${ck('autoAdvance', s.autoAdvance, 'Auto-start the next round when every court has reported')}
+  ${ck('allowPlayerScores', s.allowPlayerScores, 'Players can enter their own scores (final right away; you can edit or clear any score)')}
+  ${ck('preferMixed', s.preferMixed, 'Prefer mixed pairs (one M + one F) when possible')}
+  ${ck('medalCounts', s.medalCounts, 'Count medal games in standings')}
+  <label>Leftover players when a court can't fill: ${sel('smallCourt', [['auto', '2 → singles, 3 → cut-throat'], ['singles', '2 → singles only'], ['off', 'They sit out']], s.smallCourt)}</label>
+  <div class="row" style="margin-top:10px"><button class="btn" data-act="saveSettings">Save settings</button></div></div>`;
+}
+function adminShare() {
+  if (LOCAL) return `<div class="card"><h2 style="margin-top:0">Offline mode</h2><p>This copy runs only on this device, so players can't open it on their phones or enter their own scores. You enter scores here. Show players the <b>TV</b> view, or the <b>Player</b> view on this device.</p><div class="row"><a class="btn" href="#/tv">TV view</a><a class="btn sec" href="#/player">Player view</a><a class="btn sec" href="#/admin">Organizer</a></div><p class="small muted">Tip: open TV view in a second browser tab or on a tablet mirrored to a TV; it updates as you score.</p></div>`;
+  const pl = playerLink(), tv = abs(sl(S.id, 'tv')), ad = abs(sl(S.id, 'admin', KEY));
+  const row = (l, u) => `<div style="margin:8px 0"><b>${l}</b><div class="copyrow"><input readonly value="${esc(u)}" aria-label="${l}"><button class="btn sm" data-copy="${esc(u)}">Copy</button></div></div>`;
+  return `<div class="card"><h2 style="margin-top:0">Player link</h2><p>Text this to players or let them scan the QR. They can see their next game and enter scores.</p>${row('Player view', pl)}<div class="row"><button class="btn" id="sharebtn">Share…</button><a class="btn sec" href="${esc(tv)}" target="_blank" rel="noopener">Open TV mode</a></div><div style="margin-top:12px">${qrImg(pl, 240)}</div></div>
+  <div class="card">${row('TV / big screen', tv)}</div>
+  <div class="card"><h2 style="margin-top:0">Organizer link — keep private</h2><p class="small muted">Anyone with this link can change the session. Bookmark it.</p>${row('Organizer', ad)}</div>`;
+}
+function adminData() {
+  const endBit = S.ended
+    ? `<div class="card"><h2 style="margin-top:0">Session ended</h2><p class="small muted">Standings are frozen. Export still works. Reopen to make changes or add rounds.</p><button class="btn sec" data-act="reopen">Reopen session</button></div>`
+    : (S.rounds.some(r => r.matches.some(m => m.status === 'final')) ? `<div class="card"><h2 style="margin-top:0">End session</h2><p class="small muted">Drops unplayed rounds (including a generated next round with no scores) and freezes the standings. You can reopen later.</p><button class="btn" data-act="endSession">End session</button></div>` : '');
+  return endBit + `<div class="card"><h2 style="margin-top:0">Export & print</h2><div class="row">${LOCAL || REMOTE ? '<button class="btn" data-act="csvLocal">⬇ CSV of all results</button>' : `<a class="btn" href="/api/s/${S.id}/export.csv">⬇ CSV of all results</a>`}<label class="btn sec" for="csvfile">⬆ Import CSV</label><input id="csvfile" class="file-sr" type="file" accept=".csv,text/csv,text/plain" aria-label="Import CSV"><a class="btn sec" href="${vlink('print')}" ${LOCAL ? '' : 'target="_blank" rel="noopener"'}>🖨 Printable schedule</a></div><p class="small muted">Import creates a <b>new</b> session from a CSV exported here (current or earlier exports) and leaves this one as is.</p></div>
+  <div class="card"><h2 style="margin-top:0">Undo</h2><p class="small muted">Rolls back the last change (including a score a player just entered).</p><button class="btn sec" data-act="undo">↶ Undo last change</button></div>
+  <div class="card"><h2 style="margin-top:0">Recent activity</h2>${(S.log || []).slice(-15).reverse().map(l => `<div class="small">${new Date(l.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} — ${esc(l.msg)}</div>`).join('') || '<p class="muted">Nothing yet.</p>'}</div>
+  <div class="card"><h2 style="margin-top:0">New session</h2><p class="small muted">For another day: copies players (all checked out), fixed teams, courts and settings. No games.</p><div class="row"><input id="newname" data-keep="newname" placeholder="Session name" aria-label="New session name"><button class="btn sec" data-act="newCopy">Create</button></div></div>
+  <div class="card"><h2 style="margin-top:0">Danger zone</h2><div class="row"><button class="btn warn" data-act="reset">Reset games (keep players)</button><button class="btn bad" data-act="delete">Delete session</button></div></div>`;
+}
+
+async function applyCourts(courts) {
+  if (S.ended) { toast('This session has ended. Reopen it to make changes.'); return; }
+  const plan = window.PLEngine.courtChangePlan(S, courts);
+  if (!plan.courts.length && (cur() || (S.rounds || []).some(r => r.status !== 'upcoming'))) return toast('Keep at least one court while a session is in progress.');
+  const close = () => { const modal = $('#modal'); modal.hidden = true; modal.innerHTML = ''; };
+  if (plan.retiredInCurrent.length && !plan.currentHasScores) {
+    const remapTxt = plan.canRemap && plan.remap ? Object.keys(plan.remap).map(k => 'court ' + k + ' → ' + plan.remap[k]).join(', ') : '';
+    const modal = $('#modal'); modal.hidden = false;
+    modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Change courts"><h2 style="margin-top:0">Change courts?</h2>
+      <p>The current round is using <b>${plan.retiredInCurrent.map(n => 'court ' + n).join(', ')}</b>, and it has no scores yet.</p>
+      <p class="small muted">Finished rounds keep their original court numbers either way.</p>
+      <div class="row" style="margin-top:12px"><button class="btn grow" id="creassign">Reassign this round${remapTxt ? ' (' + esc(remapTxt) + ')' : ''}</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sec grow" id="ckeep">Keep this round; use new courts next</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sec" id="ccancel">Cancel</button></div></div>`;
+    $('#ccancel').onclick = close; modal.onclick = e => { if (e.target === modal) close(); };
+    $('#creassign').onclick = async () => { try { await act({ type: 'setCourts', courts: plan.courts, reassignCurrent: true }); } finally { close(); } };
+    $('#ckeep').onclick = async () => { try { await act({ type: 'setCourts', courts: plan.courts, reassignCurrent: false }); } finally { close(); } };
+    return;
+  }
+  if (plan.retiredInCurrent.length && plan.currentHasScores) {
+    if (!confirm('Court ' + plan.retiredInCurrent.join(', ') + ' already has a game in this round with scores entered. Those games will stay as they are. The new courts will be used from the next unplayed round.')) return;
+  }
+  await act({ type: 'setCourts', courts: plan.courts, reassignCurrent: false });
+}
+
+function openLeave(pid) {
+  if (S.ended) { toast('This session has ended. Reopen it to make changes.'); return; }
+  const p = P(pid); if (!p || p.name === '?') return;
+  const rounds = (S.rounds || []).filter(r => r.status !== 'upcoming');
+  const curR = cur();
+  const def = curR ? curR.n : (rounds.length ? rounds[rounds.length - 1].n : 1);
+  const opts = [];
+  const maxN = Math.max(def, ...rounds.map(r => r.n), 1);
+  for (let n = 1; n <= maxN + 1; n++) {
+    const r = (S.rounds || []).find(x => x.n === n && x.status !== 'upcoming');
+    const label = r ? ('Round ' + n + (r.status === 'playing' ? ' (current)' : r.status === 'done' ? ' (played)' : '')) : ('Round ' + n + (n === def ? ' (current)' : ''));
+    opts.push(`<option value="${n}" ${n === def ? 'selected' : ''}>${label}</option>`);
+  }
+  const modal = $('#modal'); modal.hidden = false;
+  modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Player leaving"><h2 style="margin-top:0">${esc(p.name)} is leaving early</h2>
+    <p class="small muted">This is a mid-session roster change, not a one-game fill-in. For a one-game sub, use <b>Sub / swap</b> on the Board.</p>
+    <label class="grow">First round they miss
+      <select id="leavefrom" aria-label="First round they miss">${opts.join('')}</select>
+    </label>
+    <div class="card" style="margin:12px 0">
+      <label class="chk"><input type="radio" name="leavemode" id="leavenone" value="none" checked> No replacement — they sit out from that round on, and later unplayed rounds are rebuilt for everyone still here.</label>
+      <label class="chk"><input type="radio" name="leavemode" id="leaverep" value="rep"> Replace with a new player, who takes ${esc(p.name)}'s remaining assignments from that round on. ${esc(p.name)} keeps earlier results. Both names stay in the standings.</label>
+      <div id="repfields" hidden style="margin-top:8px">
+        <div class="row"><input id="repname" placeholder="Replacement name" aria-label="Replacement name" class="grow">
+        <div class="seg" role="group" aria-label="Replacement gender"><button type="button" data-repg="M">M</button><button type="button" data-repg="F">F</button><button type="button" data-repg="" aria-pressed="true">–</button></div></div>
+      </div>
+    </div>
+    <div id="leaveerr" class="warnbox" hidden></div>
+    <div class="row" style="margin-top:12px"><button class="btn grow" id="leaveok">Confirm</button><button class="btn sec" id="leavecancel">Cancel</button></div></div>`;
+  const close = () => { modal.hidden = true; modal.innerHTML = ''; };
+  let repG = '';
+  const sync = () => { $('#repfields').hidden = !$('#leaverep').checked; };
+  $('#leavenone').onchange = sync; $('#leaverep').onchange = sync;
+  modal.querySelectorAll('[data-repg]').forEach(b => b.onclick = () => { repG = b.dataset.repg; modal.querySelectorAll('[data-repg]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); });
+  $('#leavecancel').onclick = close; modal.onclick = e => { if (e.target === modal) close(); };
+  $('#leaveok').onclick = async () => {
+    const fromRound = +$('#leavefrom').value;
+    const a = { type: 'leavePlayer', pid, fromRound };
+    if ($('#leaverep').checked) {
+      const name = ($('#repname').value || '').trim();
+      if (!name) { const box = $('#leaveerr'); box.hidden = false; box.textContent = 'Type a name for the replacement, or choose “No replacement”.'; return; }
+      a.replacement = { name, g: repG };
+    }
+    if (!confirm($('#leaverep').checked
+      ? `${p.name} will leave starting in round ${fromRound}. ${($('#repname').value || '').trim()} will take their remaining assignments. This can be undone from the Data tab.`
+      : `${p.name} will leave starting in round ${fromRound} with no replacement. Later unplayed rounds will be rebuilt. This can be undone from the Data tab.`)) return;
+    const btn = $('#leaveok'); btn.disabled = true;
+    try { await act(a); close(); toast('Roster updated'); }
+    catch (e) { btn.disabled = false; const box = $('#leaveerr'); box.hidden = false; box.textContent = e.message; }
+  };
+}
+
+function bindAdmin() {
+  app.querySelectorAll('[data-act]').forEach(b => b.onclick = () => adminAct(b.dataset.act, b));
+  app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => act({ type: 'setNextMode', mode: b.dataset.mode }));
+  app.querySelectorAll('[data-in]').forEach(b => b.onclick = () => act({ type: 'updatePlayer', pid: b.dataset.in, active: b.getAttribute('aria-pressed') !== 'true' }, true));
+  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => act({ type: 'updatePlayer', pid: b.dataset.pid, g: b.dataset.g }, true));
+  app.querySelectorAll('[data-pname]').forEach(i => i.onchange = () => act({ type: 'updatePlayer', pid: i.dataset.pname, name: i.value }, true));
+  app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (confirm(`Remove ${P(b.dataset.rm).name}? If they already played and are leaving early, use Leave instead.`)) act({ type: 'removePlayer', pid: b.dataset.rm }); });
+  app.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => openLeave(b.dataset.leave));
+  app.querySelectorAll('[data-unteam]').forEach(b => b.onclick = () => act({ type: 'unsetTeam', teamId: b.dataset.unteam }));
+  app.querySelectorAll('[data-court]').forEach(b => b.onclick = () => { if (S.ended) return; const n = +b.dataset.court; const c = new Set(S.courts); c.has(n) ? c.delete(n) : c.add(n); applyCourts([...c]); });
+  app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));
+  app.querySelectorAll('[data-swap]').forEach(b => b.onclick = () => { const id = b.dataset.swap; act({ type: 'swap', roundId: id, a: $(`[data-swapa="${id}"]`).value, b: $(`[data-swapb="${id}"]`).value }); });
+  const sb = $('#sharebtn'); if (sb) sb.onclick = sharePlayer;
+  const fi = $('#csvfile'); if (fi) fi.onchange = () => { if (fi.files && fi.files[0]) importCsvFile(fi.files[0]).finally(() => { fi.value = ''; }); };
+}
+async function adminAct(k) {
+  try {
+    switch (k) {
+      case 'start': await act({ type: 'start' }); break;
+      case 'advance': await act({ type: 'advance' }); window.scrollTo(0, 0); break;
+      case 'advanceForce': if (confirm('Some games have no score. Mark them skipped and start the next round?')) { await act({ type: 'advance', force: true }); window.scrollTo(0, 0); } break;
+      case 'startTimer': await act({ type: 'startTimer' }); break;
+      case 'regen': await act({ type: 'regenUpcoming' }); break;
+      case 'medal': await act({ type: 'medal', format: $('#medfmt').value }); toast('Medal round is up next. Press Next round when ready.'); break;
+      case 'cancelMedal': await act({ type: 'cancelMedal' }); break;
+      case 'bulkAdd': {
+        const lines = $('#bulk').value.split(/\n|;/).map(l => l.trim()).filter(Boolean);
+        const players = lines.map(l => { const m = l.match(/^(.*?)[,\s]+\(?\s*(m|f|male|female|man|woman|w)\s*\)?$/i); if (m && m[1].trim()) { const g = m[2].toLowerCase(); return { name: m[1].trim(), g: g[0] === 'f' || g === 'w' || g === 'woman' ? 'F' : 'M' }; } return { name: l.replace(/,$/, '') }; });
+        if (!players.length) return toast('Type at least one name.');
+        await act({ type: 'addPlayers', players }); $('#bulk').value = ''; break;
+      }
+      case 'allIn': case 'allOut': for (const p of S.players.filter(p => !p.removed && p.active !== (k === 'allIn'))) await act({ type: 'updatePlayer', pid: p.id, active: k === 'allIn' }, true); toast('Done'); break;
+      case 'team': await act({ type: 'setTeam', p1: $('#tm1').value, p2: $('#tm2').value }); break;
+      case 'setCourts': await applyCourts($('#courtlist').value.split(/[^0-9]+/).filter(Boolean)); break;
+      case 'rename': await act({ type: 'rename', name: $('#sname').value }); break;
+      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value } }); break;
+      case 'endSession': if (confirm('End this session? Unplayed rounds (including any with no scores) will be removed. Standings from the completed rounds will be frozen. You can reopen it later.')) { await act({ type: 'endSession' }); tab = 'board'; LS.set('pz-tab', tab); window.scrollTo(0, 0); } break;
+      case 'reopen': await act({ type: 'reopen' }); toast('Session reopened'); break;
+      case 'csvLocal': { const b = new Blob([REMOTE ? window.PLEngine.csv(S) : window.PLLocal.csv()], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'pickleball-zero-results.csv'; document.body.appendChild(a); a.click(); a.remove(); break; }
+      case 'undo': await act({ type: 'undo' }); toast('Undone'); break;
+      case 'reset': { const t = prompt('This clears every round and score but keeps players and courts. Type RESET to confirm.'); if (t === 'RESET') await act({ type: 'reset', confirm: 'RESET' }); break; }
+      case 'delete': { const t = prompt('Delete this whole session for everyone? Type DELETE to confirm.'); if (t === 'DELETE') { await act({ type: 'deleteSession' }); forgetSession(S.id); if (LOCAL) { location.hash = '#/admin'; location.reload(); } else go(HOME); } break; }
+      case 'newCopy': { const j = await api('/api/sessions', { method: 'POST', body: JSON.stringify({ name: $('#newname').value || 'Pickleball Zero', copyFrom: S.id, copyKey: KEY }) }); if (LOCAL) { location.hash = '#/admin'; location.reload(); break; } rememberSession(j.id, j.key, $('#newname').value || 'Pickleball Zero'); go(sl(j.id, 'admin', j.key)); break; }
+    }
+  } catch (e) { }
+}
+async function importCsvFile(file) {
+  if (!file) return;
+  let text = '';
+  try { text = await file.text(); } catch (e) { toast('Could not read that file.'); return; }
+  let result;
+  try { result = window.PLEngine.importCsv(text, { name: file.name || '' }); }
+  catch (e) { toast((e && e.message) || 'Could not import that CSV.', 5500); return; }
+  const session = result && result.session, notes = (result && result.notes) || [];
+  if (!session || (!(session.players && session.players.length) && !(session.rounds && session.rounds.length))) {
+    toast('That file does not look like a results CSV from this app.'); return;
+  }
+  const name = (session.name || 'Imported session').slice(0, 40);
+  try {
+    const j = await api('/api/sessions', { method: 'POST', body: JSON.stringify({ name, importState: session }) });
+    rememberSession(j.id, j.key, name);
+    try { sessionStorage.setItem('pz-import-notes', JSON.stringify(notes)); } catch (e) { }
+    if (LOCAL) { location.hash = '#/admin'; location.reload(); }
+    else go(sl(j.id, 'admin', j.key));
+  } catch (e) { toast((e && e.message) || 'Could not save the imported session.', 5500); }
+}
+function showImportNotes(notes) {
+  if (!notes || !notes.length) return;
+  const modal = $('#modal'); modal.hidden = false;
+  modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Import complete"><h2 style="margin-top:0">CSV imported</h2>
+    <ul style="padding-left:1.2em">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+    <div class="row" style="margin-top:12px"><button class="btn grow" id="impok">OK</button></div></div>`;
+  const close = () => { modal.hidden = true; modal.innerHTML = ''; };
+  $('#impok').onclick = close; modal.onclick = e => { if (e.target === modal) close(); };
+}
+function rememberSession(id, key, name) { const l = LS.get('pz-mine', []).filter(x => x.id !== id); l.unshift({ id, key, name, at: Date.now() }); LS.set('pz-mine', l.slice(0, 30)); }
+function forgetSession(id) { LS.set('pz-mine', LS.get('pz-mine', []).filter(x => x.id !== id)); }
+
+// ---------- TV
+function renderTV() {
+  document.body.classList.add('tv');
+  if (S.ended) {
+    app.innerHTML = `<div class="tvgrid"><div>${endedBanner()}${podiumHTML()}<h2>Final standings</h2><div class="card">${standingsTable()}</div></div></div>`;
+    return;
+  }
+  const c = cur(), u = upc();
+  app.innerHTML = `<div class="tvgrid"><div>${podiumHTML()}${c ? `<h1>Now playing · ${esc(roundLabel(c))} ${timerHTML(c)}</h1><div class="courts">${c.matches.map(m => courtCard(c, m, {})).join('')}</div>${sittingBox(c)}` : '<h1>Waiting for round 1…</h1>'}
+  ${u ? `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}` : ''}</div>
+  <div><h2>Top players</h2><div class="card">${standingsTable(8)}</div><div class="card" style="text-align:center"><b>Scan for your next game & to enter scores</b><br>${qrImg(playerLink(), 220)}</div></div></div>`;
+}
+// ---------- PRINT
+function renderPrint() {
+  const rs = S.rounds.filter(r => r.status !== 'upcoming').concat(S.rounds.filter(r => r.status === 'upcoming'));
+  app.innerHTML = `<div class="row noprint"><button class="btn" onclick="print()">🖨 Print</button><a class="btn sec" href="${vlink(LOCAL ? 'admin' : '')}">Back</a></div><h1>${esc(S.name)}</h1><p class="small">Courts ${S.courts.join(', ')} · game to ${S.settings.gameTo}, win by ${S.settings.winBy} · printed ${new Date().toLocaleString()}</p>
+  ${rs.map(r => `<div class="card"><h3>${esc(roundLabel(r))}${r.status === 'upcoming' ? ' (up next)' : ''}</h3><table><thead><tr><th>Court</th><th>Team 1</th><th>Team 2</th><th>Score</th></tr></thead><tbody>${r.matches.map(m => `<tr><td>${esc(m.court)}</td><td style="text-align:left">${sideText(m.t1)}</td><td style="text-align:left">${sideText(m.t2)}</td><td>${m.status === 'final' ? (m.kind === 'cutthroat' ? m.scores.join('/') : m.s1 + '–' + m.s2) : '____'}</td></tr>`).join('')}</tbody></table>${r.sitting.length ? `<p class="small">Sitting: ${r.sitting.map(nm).join(', ')}</p>` : ''}</div>`).join('') || '<p>No rounds yet.</p>'}
+  <h2>Standings</h2>${standingsTable()}`;
+}
+// ---------- HOME
+function renderHome() {
+  const mine = LS.get('pz-mine', []);
+  $('#sessname').textContent = '';
+  app.innerHTML = `<div class="card"><h1>🏓 Pickleball Zero</h1><p>Run a social round robin: fair sit-outs, rotating mixed partners, live scores from every phone, standings, bonus games and medal matches.</p>
+  <div class="row"><input id="newname" placeholder="Session name (e.g. Saturday Mixed)" class="grow" aria-label="Session name"><button class="btn" id="create">Create session</button></div>
+  <p class="small muted">You'll get a private organizer link and a player link to share. No accounts.</p>
+  <div class="row"><button class="btn sec sm" id="demo">Try a demo session</button><label class="btn sec sm" for="csvfile">⬆ Import CSV</label><input id="csvfile" class="file-sr" type="file" accept=".csv,text/csv,text/plain" aria-label="Import CSV"></div>
+  <p class="small muted">Have results from an earlier session? Import the CSV — it opens as a new session.</p></div>
+  ${mine.length ? `<div class="card"><h2 style="margin-top:0">Your sessions on this device</h2>${mine.map(s => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow"><b>${esc(s.name)}</b><br><span class="small muted">${new Date(s.at).toLocaleDateString()}</span></span><a class="btn sm" href="${sl(s.id, 'admin', s.key)}">Organize</a><a class="btn sec sm" href="${sl(s.id)}">Player view</a></div>`).join('')}</div>` : ''}`;
+  $('#create').onclick = async () => { const name = $('#newname').value.trim() || 'Pickleball Zero'; const j = await api('/api/sessions', { method: 'POST', body: JSON.stringify({ name }) }); rememberSession(j.id, j.key, name); go(sl(j.id, 'admin', j.key)); };
+  const fi = $('#csvfile'); if (fi) fi.onchange = () => { if (fi.files && fi.files[0]) importCsvFile(fi.files[0]).finally(() => { fi.value = ''; }); };
+  $('#demo').onclick = async () => {
+    const j = await api('/api/sessions', { method: 'POST', body: JSON.stringify({ name: 'DEMO – sample names', demo: true }) });
+    KEY = j.key; route = { id: j.id };
+    const names = 'Ava F,Mia F,Zoe F,Lily F,Nora F,Ruby F,Ivy F,Leo M,Max M,Sam M,Ben M,Eli M,Jay M'.split(',').map(x => { const [n, g] = x.split(' '); return { name: n, g }; });
+    await api('/api/s/' + j.id + '/action', { method: 'POST', body: JSON.stringify({ type: 'addPlayers', players: names }) });
+    await api('/api/s/' + j.id + '/action', { method: 'POST', body: JSON.stringify({ type: 'setCourts', courts: [6, 7, 8] }) });
+    const st = await api('/api/s/' + j.id);
+    const id = n => st.players.find(p => p.name === n).id;
+    await api('/api/s/' + j.id + '/action', { method: 'POST', body: JSON.stringify({ type: 'setTeam', p1: id('Ava'), p2: id('Leo') }) });
+    await api('/api/s/' + j.id + '/action', { method: 'POST', body: JSON.stringify({ type: 'setTeam', p1: id('Mia'), p2: id('Max') }) });
+    rememberSession(j.id, j.key, 'DEMO – sample names'); go(sl(j.id, 'admin', j.key));
+  };
+}
+
+// ---------- boot
+function renderTermsPage() {
+  document.body.classList.remove('tv');
+  const href = (window.PZTerms && window.PZTerms.termsUrl) ? window.PZTerms.termsUrl() : 'terms.html';
+  const back = LOCAL ? '<p><a href="#/admin">Back to the app</a></p>' : '<p><a href="./">Back to the app</a></p>';
+  app.innerHTML = `<div class="terms-doc">${back}<div id="termsbody"></div></div>`;
+  if (window.PZTerms && window.PZTerms.renderInto) window.PZTerms.renderInto($('#termsbody'));
+  else app.querySelector('#termsbody').innerHTML = `<p><a href="${esc(href)}">Open the Terms of Use</a></p>`;
+}
+function boot() {
+  route = parseRoute();
+  if (route.view === 'terms') { renderTermsPage(); return; }
+  if (window.PZTerms && !window.PZTerms.ok()) { window.PZTerms.ensure(() => boot()); return; }
+  if (route.view === 'home') { renderHome(); return; }
+  KEY = route.key;
+  if (route.view === 'admin' && !KEY) { app.innerHTML = `<div class="card"><h1>Organizer key missing</h1><p>Open the full organizer link (it ends in <code>?key=…</code>). <a href="${sl(route.id)}">Player view</a></p></div>`; return; }
+  if (route.view === 'admin') { const l = LS.get('pz-mine', []); if (!l.some(x => x.id === route.id)) rememberSession(route.id, KEY, 'Session'); }
+  load().then(() => {
+    if (route.view === 'admin' && S) rememberSession(route.id, KEY, S.name);
+    let notes = null;
+    try { notes = JSON.parse(sessionStorage.getItem('pz-import-notes') || 'null'); sessionStorage.removeItem('pz-import-notes'); } catch (e) { }
+    if (!notes && S && S.importNotes) notes = S.importNotes;
+    if (notes && notes.length) showImportNotes(notes);
+  });
+  if (route.view !== 'print') startLive();
+}
+if (LOCAL || REMOTE) window.addEventListener('hashchange', () => { document.body.classList.remove('tv'); S = null; stopLive(); boot(); });
+boot();
+})();
+
+</script>
+
+
+
+
+</body>
+</html>

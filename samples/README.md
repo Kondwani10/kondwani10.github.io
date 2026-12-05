@@ -1,0 +1,1 @@
+This folder holds a sample results CSV in the original export shape (game rows plus standings only; no session, team, sitter or roster sections). It uses demo names and was built with the pre-rename exporter so Import CSV can be tried on an older file.
