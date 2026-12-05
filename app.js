@@ -338,7 +338,12 @@ function adminPlayers() {
     const s = st.get(p.id) || { gp: 0, sits: 0 }, t = teamOf(p.id);
     const low = p.active && maxG - s.gp >= 2;
     const leftTag = p.leftFromRound ? `<span class="pill">Left from r${p.leftFromRound}${p.replacedBy ? ' · ' + nm(p.replacedBy) : ''}</span>` : (p.joinedFromRound ? `<span class="pill">In from r${p.joinedFromRound}</span>` : '');
-    h += `<div class="pl ${p.active ? '' : 'out'}"><button class="btn sm ${p.active ? '' : 'sec'}" data-in="${p.id}" aria-pressed="${p.active}" style="min-width:64px">${p.active ? 'In' : 'Out'}</button><input class="nm" data-pname="${p.id}" value="${esc(p.name)}" aria-label="Name"><div class="seg" role="group" aria-label="Gender">${['M', 'F', ''].map(g => `<button data-g="${g}" data-pid="${p.id}" aria-pressed="${p.g === g}">${g || '–'}</button>`).join('')}</div><span class="small" title="games played / rounds sat"><span class="fair" style="${low ? 'background:var(--warn);color:#fff' : ''}">${s.gp}</span> games · ${s.sits} sat</span>${t ? '<span class="pill">🔗 fixed</span>' : ''}${leftTag}${S.ended ? '' : `<button class="btn sec sm" data-leave="${p.id}">Leave</button>`}<button class="btn bad sm" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></div>`;
+    const partner = t ? (t.p1 === p.id ? t.p2 : t.p1) : null;
+    const partnerName = partner ? P(partner).name : '';
+    const teamLabel = partner ? ('Fixed team with ' + partnerName) : '';
+    const teamIcon = partner ? `<button type="button" class="pl-team" data-teaminfo="${p.id}" title="${esc(teamLabel)}" aria-label="${esc(teamLabel)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.55.54l1.91-1.91a5 5 0 0 0-7.07-7.07L11 5.66M14 11a5 5 0 0 0-7.55-.54L4.54 12.4a5 5 0 0 0 7.07 7.07L13 18.34"/></svg></button>` : '';
+    const leaveBtn = S.ended ? '' : `<button class="btn sec sm" data-leave="${p.id}">Leave</button>`;
+    h += `<div class="pl ${p.active ? '' : 'out'}"><button class="btn sm ${p.active ? '' : 'sec'}" data-in="${p.id}" aria-pressed="${p.active}" style="min-width:64px">${p.active ? 'In' : 'Out'}</button><div class="pl-name${partner ? ' has-team' : ''}"><div class="pl-namefield"><input class="nm" data-pname="${p.id}" value="${esc(p.name)}" aria-label="Name">${teamIcon}</div>${leftTag}${leaveBtn}</div><div class="pl-right"><div class="seg" role="group" aria-label="Gender">${['M', 'F', ''].map(g => `<button data-g="${g}" data-pid="${p.id}" aria-pressed="${p.g === g}">${g || '–'}</button>`).join('')}</div><span class="pl-stat small" title="games played / rounds sat"><span class="fair" style="${low ? 'background:var(--warn);color:#fff' : ''}">${s.gp}</span> games · ${s.sits} sat</span><button class="btn bad sm" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></div></div>`;
   }
   h += `</div></div>`;
   const free = ps.filter(p => !teamOf(p.id));
@@ -473,6 +478,7 @@ function bindAdmin() {
   app.querySelectorAll('[data-pname]').forEach(i => i.onchange = () => act({ type: 'updatePlayer', pid: i.dataset.pname, name: i.value }, true));
   app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (confirm(`Remove ${P(b.dataset.rm).name}? If they already played and are leaving early, use Leave instead.`)) act({ type: 'removePlayer', pid: b.dataset.rm }); });
   app.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => openLeave(b.dataset.leave));
+  app.querySelectorAll('[data-teaminfo]').forEach(b => b.onclick = () => toast(b.getAttribute('aria-label') || 'Fixed team'));
   app.querySelectorAll('[data-unteam]').forEach(b => b.onclick = () => act({ type: 'unsetTeam', teamId: b.dataset.unteam }));
   app.querySelectorAll('[data-court]').forEach(b => b.onclick = () => { if (S.ended) return; const n = +b.dataset.court; const c = new Set(S.courts); c.has(n) ? c.delete(n) : c.add(n); applyCourts([...c]); });
   app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));

@@ -52,8 +52,21 @@ label.chk{display:flex;align-items:center;gap:10px;min-height:44px}label.chk inp
 .mycard .big{font-size:26px;font-weight:900}.mycard .btn{background:#fff;color:#0b5d3b;border-color:#fff}
 table{border-collapse:collapse;width:100%;font-size:16px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}th:nth-child(2),td:nth-child(2){text-align:left}th{font-size:13px;color:var(--muted);text-transform:uppercase}
 .tablewrap{overflow-x:auto}
-.plist .pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
-.plist .pl.out{opacity:.55}.plist .pl input.nm{flex:1;min-width:120px}
+.plist .pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.plist .pl.out{opacity:.55}
+.plist .pl-name{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.plist .pl-namefield{position:relative;flex:1 1 8rem;min-width:0}
+.plist .pl-name input.nm{width:100%;min-width:0;flex:none}
+.plist .pl-name.has-team input.nm{padding-right:2.5rem}
+.plist .pl-team{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--brand);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.plist .pl-team:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.plist .pl-team svg{width:18px;height:18px;display:block}
+.plist .pl-right{display:grid;grid-template-columns:auto 8.9rem auto;align-items:center;gap:6px;justify-items:stretch}
+.plist .pl-stat{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;white-space:nowrap;text-align:right}
+@media(max-width:520px){
+  .plist .pl{grid-template-columns:auto minmax(0,1fr)}
+  .plist .pl-right{grid-column:1/-1;width:100%}
+}
 .seg{display:inline-flex;border:2px solid var(--line);border-radius:10px;overflow:hidden}.seg button{min-width:42px;min-height:42px;border:0;background:var(--card);color:var(--ink);font:inherit;font-weight:800}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px}.cgrid button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:18px}.cgrid button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 [hidden]{display:none!important}
@@ -1721,7 +1734,12 @@ function adminPlayers() {
     const s = st.get(p.id) || { gp: 0, sits: 0 }, t = teamOf(p.id);
     const low = p.active && maxG - s.gp >= 2;
     const leftTag = p.leftFromRound ? `<span class="pill">Left from r${p.leftFromRound}${p.replacedBy ? ' · ' + nm(p.replacedBy) : ''}</span>` : (p.joinedFromRound ? `<span class="pill">In from r${p.joinedFromRound}</span>` : '');
-    h += `<div class="pl ${p.active ? '' : 'out'}"><button class="btn sm ${p.active ? '' : 'sec'}" data-in="${p.id}" aria-pressed="${p.active}" style="min-width:64px">${p.active ? 'In' : 'Out'}</button><input class="nm" data-pname="${p.id}" value="${esc(p.name)}" aria-label="Name"><div class="seg" role="group" aria-label="Gender">${['M', 'F', ''].map(g => `<button data-g="${g}" data-pid="${p.id}" aria-pressed="${p.g === g}">${g || '–'}</button>`).join('')}</div><span class="small" title="games played / rounds sat"><span class="fair" style="${low ? 'background:var(--warn);color:#fff' : ''}">${s.gp}</span> games · ${s.sits} sat</span>${t ? '<span class="pill">🔗 fixed</span>' : ''}${leftTag}${S.ended ? '' : `<button class="btn sec sm" data-leave="${p.id}">Leave</button>`}<button class="btn bad sm" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></div>`;
+    const partner = t ? (t.p1 === p.id ? t.p2 : t.p1) : null;
+    const partnerName = partner ? P(partner).name : '';
+    const teamLabel = partner ? ('Fixed team with ' + partnerName) : '';
+    const teamIcon = partner ? `<button type="button" class="pl-team" data-teaminfo="${p.id}" title="${esc(teamLabel)}" aria-label="${esc(teamLabel)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.55.54l1.91-1.91a5 5 0 0 0-7.07-7.07L11 5.66M14 11a5 5 0 0 0-7.55-.54L4.54 12.4a5 5 0 0 0 7.07 7.07L13 18.34"/></svg></button>` : '';
+    const leaveBtn = S.ended ? '' : `<button class="btn sec sm" data-leave="${p.id}">Leave</button>`;
+    h += `<div class="pl ${p.active ? '' : 'out'}"><button class="btn sm ${p.active ? '' : 'sec'}" data-in="${p.id}" aria-pressed="${p.active}" style="min-width:64px">${p.active ? 'In' : 'Out'}</button><div class="pl-name${partner ? ' has-team' : ''}"><div class="pl-namefield"><input class="nm" data-pname="${p.id}" value="${esc(p.name)}" aria-label="Name">${teamIcon}</div>${leftTag}${leaveBtn}</div><div class="pl-right"><div class="seg" role="group" aria-label="Gender">${['M', 'F', ''].map(g => `<button data-g="${g}" data-pid="${p.id}" aria-pressed="${p.g === g}">${g || '–'}</button>`).join('')}</div><span class="pl-stat small" title="games played / rounds sat"><span class="fair" style="${low ? 'background:var(--warn);color:#fff' : ''}">${s.gp}</span> games · ${s.sits} sat</span><button class="btn bad sm" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></div></div>`;
   }
   h += `</div></div>`;
   const free = ps.filter(p => !teamOf(p.id));
@@ -1856,6 +1874,7 @@ function bindAdmin() {
   app.querySelectorAll('[data-pname]').forEach(i => i.onchange = () => act({ type: 'updatePlayer', pid: i.dataset.pname, name: i.value }, true));
   app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (confirm(`Remove ${P(b.dataset.rm).name}? If they already played and are leaving early, use Leave instead.`)) act({ type: 'removePlayer', pid: b.dataset.rm }); });
   app.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => openLeave(b.dataset.leave));
+  app.querySelectorAll('[data-teaminfo]').forEach(b => b.onclick = () => toast(b.getAttribute('aria-label') || 'Fixed team'));
   app.querySelectorAll('[data-unteam]').forEach(b => b.onclick = () => act({ type: 'unsetTeam', teamId: b.dataset.unteam }));
   app.querySelectorAll('[data-court]').forEach(b => b.onclick = () => { if (S.ended) return; const n = +b.dataset.court; const c = new Set(S.courts); c.has(n) ? c.delete(n) : c.add(n); applyCourts([...c]); });
   app.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));
