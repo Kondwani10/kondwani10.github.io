@@ -137,6 +137,7 @@ html.terms-locked,html.terms-locked body{overflow:hidden}
 .updatebar .upd-msg{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .updatebar .upd-msg span{flex:1;min-width:0;overflow-wrap:anywhere}
 .updatebar .upd-x{min-width:44px;min-height:44px;margin:-8px -8px -8px 0;border:0;background:transparent;color:inherit;font:inherit;font-size:18px;cursor:pointer}
+th.rk,td.rk{font-weight:800;background:rgba(11,93,59,.08)}
 
 </style>
 </head>
@@ -659,8 +660,17 @@ function computeStandings(session) {
   }
   const arr = [...st.values()].filter(s => !s.removed);
   arr.forEach(s => { s.pd = s.pf - s.pa; s.pct = (s.w + s.l) ? s.w / (s.w + s.l) : 0; });
-  arr.sort((a, b) => b.pct - a.pct || b.w - a.w || b.pd - a.pd || b.pf - a.pf || a.name.localeCompare(b.name));
+  arr.sort(rankCmp(session.settings && session.settings.rankBy));
   return arr;
+}
+// "Rank by": wins (win %, default), points (total points scored), or diff (point differential).
+// Every option falls back through the other measures, then name, so the order is always stable.
+const RANK_BY = ['wins', 'points', 'diff'];
+function rankCmp(by) {
+  const nm = (a, b) => (a.name || '').localeCompare(b.name || '');
+  if (by === 'points') return (a, b) => b.pf - a.pf || b.pd - a.pd || b.pct - a.pct || b.w - a.w || nm(a, b);
+  if (by === 'diff') return (a, b) => b.pd - a.pd || b.pf - a.pf || b.pct - a.pct || b.w - a.w || nm(a, b);
+  return (a, b) => b.pct - a.pct || b.w - a.w || b.pd - a.pd || b.pf - a.pf || nm(a, b);
 }
 function teamStandings(session, ind) {
   const by = new Map(ind.map(s => [s.id, s]));
@@ -669,7 +679,7 @@ function teamStandings(session, ind) {
     const a = by.get(t.p1), b = by.get(t.p2); if (!a || !b) continue;
     out.push({ teamId: t.id, ids: [t.p1, t.p2], name: a.name + ' & ' + b.name, w: Math.min(a.w, b.w), l: Math.min(a.l, b.l), pd: Math.round((a.pd + b.pd) / 2), pct: (a.pct + b.pct) / 2, pf: (a.pf + b.pf) / 2 });
   }
-  out.sort((a, b) => b.pct - a.pct || b.w - a.w || b.pd - a.pd || b.pf - a.pf);
+  out.sort(rankCmp(session.settings && session.settings.rankBy));
   return out;
 }
 
@@ -700,7 +710,7 @@ function medalMatches(session, format, courts, activeIds) {
   return { matches: ms, sitting: [...activeIds].filter(id => !used.has(id)), notes };
 }
 
-const __api = { generateRound, ladderKeys, chunkUnits, buildHistory, computeStandings, teamStandings, medalMatches, pk, mulberry32 };
+const __api = { rankCmp, RANK_BY, generateRound, ladderKeys, chunkUnits, buildHistory, computeStandings, teamStandings, medalMatches, pk, mulberry32 };
 if (typeof module !== 'undefined' && module.exports) module.exports = __api; else window.PLScheduler = __api;
 
 ;
@@ -711,7 +721,7 @@ const rid = (n = 6) => { const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUV
 function newSessionObj(id, adminKey, name, demo) {
   return {
     id, adminKey, name: name || 'Pickleball Zero', demo: !!demo, created: Date.now(), version: 1,
-    settings: { gameTo: 11, winBy: 2, timeCapMin: 15, autoAdvance: false, preferMixed: true, smallCourt: 'auto', medalCounts: false, scoreMode: 'final', allowPlayerScores: true, format: 'rotate', courtOrder: [] },
+    settings: { gameTo: 11, winBy: 2, timeCapMin: 15, autoAdvance: false, preferMixed: true, smallCourt: 'auto', medalCounts: false, scoreMode: 'final', allowPlayerScores: true, format: 'rotate', courtOrder: [], rankBy: 'wins' },
     players: [], teams: [], courts: [], rounds: [], nextMode: 'regular', log: [], medalFormat: null
   };
 }
@@ -1056,6 +1066,7 @@ function act(s, a, isAdmin) {
       if (['auto', 'singles', 'off'].includes(st.smallCourt)) o.smallCourt = st.smallCourt;
       let regen = st.preferMixed != null || st.smallCourt != null;
       if (st.format != null) { if (!FORMATS.includes(st.format)) throw new Error('Unknown format.'); if (o.format !== st.format) { o.format = st.format; regen = true; } if (a.pickNext && s.nextMode !== 'regular') { s.nextMode = 'regular'; regen = true; } }
+      if (st.rankBy != null) { if (!S.RANK_BY.includes(st.rankBy)) throw new Error('Unknown ranking.'); if ((o.rankBy || 'wins') !== st.rankBy) { o.rankBy = st.rankBy; regen = true; s.log = s.log || []; s.log.push({ at: Date.now(), msg: 'Ranking changed to ' + ({ wins: 'wins', points: 'total points', diff: 'point differential' })[st.rankBy] + '.' }); } }
       if (Array.isArray(st.courtOrder)) { const ord = st.courtOrder.map(x => parseInt(x, 10)).filter((x, i, a) => x > 0 && x < 1000 && a.indexOf(x) === i); if (JSON.stringify(ord) !== JSON.stringify(o.courtOrder || [])) { o.courtOrder = ord; if (resultsDriven(fmtOf(s))) regen = true; } }
       if (regen) regenUpcoming(s);
       break;
@@ -1132,8 +1143,8 @@ function csv(s) {
   const yn = v => v ? 'yes' : 'no';
   const stt = s.settings || {};
   rows.push([]);
-  rows.push(['session', 'name', 'gameTo', 'winBy', 'timeCapMin', 'preferMixed', 'smallCourt', 'medalCounts', 'allowPlayerScores', 'nextMode', 'medalFormat', 'format', 'courtOrder']);
-  rows.push(['session', s.name || '', stt.gameTo, stt.winBy, stt.timeCapMin, yn(stt.preferMixed), stt.smallCourt || 'auto', yn(stt.medalCounts), yn(stt.allowPlayerScores !== false), s.nextMode || '', s.medalFormat || '', fmtOf(s), (stt.courtOrder || []).join(' ')]);
+  rows.push(['session', 'name', 'gameTo', 'winBy', 'timeCapMin', 'preferMixed', 'smallCourt', 'medalCounts', 'allowPlayerScores', 'nextMode', 'medalFormat', 'format', 'courtOrder', 'rankBy']);
+  rows.push(['session', s.name || '', stt.gameTo, stt.winBy, stt.timeCapMin, yn(stt.preferMixed), stt.smallCourt || 'auto', yn(stt.medalCounts), yn(stt.allowPlayerScores !== false), s.nextMode || '', s.medalFormat || '', fmtOf(s), (stt.courtOrder || []).join(' '), S.RANK_BY.includes(stt.rankBy) ? stt.rankBy : 'wins']);
   rows.push([]);
   rows.push(['team', 'player1', 'player2']);
   for (const t of s.teams || []) rows.push(['team', nm(t.p1), nm(t.p2)]);
@@ -1386,6 +1397,8 @@ function importCsv(text, opts) {
     if (['regular', 'bonus', 'none'].includes(nm0)) s.nextMode = nm0;
     const fm = cell(row, hm, 'format').toLowerCase();
     if (FORMATS.includes(fm)) o.format = fm;
+    const rb = cell(row, hm, 'rankby').toLowerCase();
+    if (S.RANK_BY.includes(rb)) o.rankBy = rb;
     const co = cell(row, hm, 'courtorder');
     if (co) o.courtOrder = co.split(/[^0-9]+/).map(x => parseInt(x, 10)).filter(x => x > 0 && x < 1000);
     const mf = cell(row, hm, 'medalformat');
@@ -1792,11 +1805,13 @@ function tickTimers() {
     else el.textContent = '⏱ ' + f(el_ms);
   });
 }
+const RANK_LABEL = { wins: 'Ranked by win %, then wins, point differential (PD), points for.', points: 'Ranked by total points scored (PF), then point differential (PD), win %, wins.', diff: 'Ranked by point differential (PD), then points for (PF), win %, wins.' };
+const rankBy = () => (S.settings && S.settings.rankBy) || 'wins';
 function standingsTable(limit) {
   const rows = S.standings.filter(s => s.gp > 0 || s.active);
   if (!rows.length) return '<p class="muted">No games yet.</p>';
   const list = limit ? rows.slice(0, limit) : rows;
-  return `<div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th>W</th><th>L</th><th>PD</th>${limit ? '' : '<th>PF</th><th>PA</th><th>GP</th><th>Sat</th>'}</tr></thead><tbody>${list.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}${s.active ? '' : ' <span class="small muted">(out)</span>'}</td><td>${s.w}</td><td>${s.l}</td><td>${s.pd > 0 ? '+' : ''}${s.pd}</td>${limit ? '' : `<td>${s.pf}</td><td>${s.pa}</td><td>${s.gp}</td><td>${s.sits}</td>`}</tr>`).join('')}</tbody></table></div>${S.teamStandings.length && !limit ? `<h3>Fixed teams</h3><div class="tablewrap"><table><thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PD</th></tr></thead><tbody>${S.teamStandings.map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.name)}</td><td>${t.w}</td><td>${t.l}</td><td>${t.pd}</td></tr>`).join('')}</tbody></table></div>` : ''}<p class="small muted">Ranked by win %, then wins, point differential (PD), points for. Fixed-team partners share their team's results.${S.settings.medalCounts ? '' : ' Medal games are not counted.'}</p>`;
+  return `<div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th>W</th><th>L</th>${limit && rankBy() === 'points' ? '<th class="rk">PF</th>' : ''}<th${rankBy() === 'diff' ? ' class="rk"' : ''}>PD</th>${limit ? '' : `<th${rankBy() === 'points' ? ' class="rk"' : ''}>PF</th><th>PA</th><th>GP</th><th>Sat</th>`}</tr></thead><tbody>${list.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}${s.active ? '' : ' <span class="small muted">(out)</span>'}</td><td>${s.w}</td><td>${s.l}</td>${limit && rankBy() === 'points' ? `<td class="rk">${s.pf}</td>` : ''}<td${rankBy() === 'diff' ? ' class="rk"' : ''}>${s.pd > 0 ? '+' : ''}${s.pd}</td>${limit ? '' : `<td${rankBy() === 'points' ? ' class="rk"' : ''}>${s.pf}</td><td>${s.pa}</td><td>${s.gp}</td><td>${s.sits}</td>`}</tr>`).join('')}</tbody></table></div>${S.teamStandings.length && !limit ? `<h3>Fixed teams</h3><div class="tablewrap"><table><thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>PD</th></tr></thead><tbody>${S.teamStandings.map((t, i) => `<tr><td>${i + 1}</td><td>${esc(t.name)}</td><td>${t.w}</td><td>${t.l}</td><td>${t.pd}</td></tr>`).join('')}</tbody></table></div>` : ''}<p class="small muted" id="rankedby">${RANK_LABEL[rankBy()]} Fixed-team partners share their team's results.${S.settings.medalCounts ? '' : ' Medal games are not counted.'}</p>`;
 }
 function podiumHTML() {
   const r = lastMedal(); if (!r || r.status === 'upcoming') return '';
@@ -1948,7 +1963,7 @@ function adminBoard() {
   if (S.demo) h += `<div class="warnbox">This is a <b>demo session</b> with made-up names. Delete it on the Data tab when you're done exploring.</div>`;
   const todo = checklist();
   if (!c && !S.rounds.some(r => r.status === 'done')) {
-    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<div class="row" style="margin:8px 0"><b>Format:</b>${fmtSeg(u)}</div><p class="small muted">${FMT_HELP[fmtNow()]}</p><button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
+    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<div class="row" style="margin:8px 0"><b>Format:</b>${fmtSeg(u)}</div><p class="small muted">${FMT_HELP[fmtNow()]}</p><div class="row" style="margin:8px 0"><label><b>Rank by:</b> <select id="rankbysel" aria-label="Rank by"><option value="wins" ${rankBy() === 'wins' ? 'selected' : ''}>Wins</option><option value="points" ${rankBy() === 'points' ? 'selected' : ''}>Total points</option><option value="diff" ${rankBy() === 'diff' ? 'selected' : ''}>Point differential</option></select></label></div><button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
   }
   if (c) {
     const outIn = [...c.matches.flatMap(m => [...m.t1, ...m.t2])].filter(id => !P(id).active);
@@ -2035,6 +2050,7 @@ function adminSettings() {
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const ck = (id, v, l) => `<label class="chk"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> ${l}</label>`;
   return `<div class="card"><h2 style="margin-top:0">Session</h2><div class="row"><input id="sname" data-keep="sname" value="${esc(S.name)}" aria-label="Session name" class="grow"><button class="btn sm" data-act="rename">Rename</button></div></div>
+  <div class="card"><h2 style="margin-top:0">Ranking</h2><label>Rank by ${sel('rankBy', [['wins', 'Wins (win %, default)'], ['points', 'Total points scored'], ['diff', 'Point differential']], rankBy())}</label><p class="small muted">Points follow the person across partners. Ranking drives the standings, bonus rounds, medal seeding and the ladder's first round. You can change it any time.</p>${rankBy() !== 'wins' ? `<p class="small" id="equalhint">${S.settings.winBy === 1 && !S.settings.timeCapMin ? 'Games are equal length (win by 1, no time cap): good for points.' : 'Points are fairest when every game is the same length.'} ${S.settings.winBy === 1 && !S.settings.timeCapMin ? '' : '<button class="btn sec sm" data-act="equalGames">Use equal-length games</button>'}</p>` : ''}</div>
   <div class="card"><h2 style="margin-top:0">Format</h2><label>Regular rounds ${sel('format', [['rotate', 'Rotate partners (fair sit-outs, fewest repeats)'], ['ladder', 'Up & down ladder (winners up, losers down)']], fmtNow())}</label><p class="small muted">You can change this mid-session; it only affects rounds that haven’t started. Court order for the ladder is on the Courts tab.</p></div>
   <div class="card"><h2 style="margin-top:0">Games</h2><div class="row"><label>Game to ${sel('gameTo', [[11, '11'], [15, '15'], [21, '21'], [7, '7'], [9, '9']], s.gameTo)}</label><label>Win by ${sel('winBy', [[2, '2'], [1, '1']], s.winBy)}</label><label>Time cap ${sel('timeCapMin', [[0, 'none'], [10, '10 min'], [12, '12 min'], [15, '15 min'], [18, '18 min'], [20, '20 min'], [25, '25 min']], s.timeCapMin)}</label></div>
   ${ck('autoAdvance', s.autoAdvance, 'Auto-start the next round when every court has reported')}
@@ -2144,6 +2160,7 @@ function bindAdmin() {
   app.querySelectorAll('[data-act]').forEach(b => b.onclick = () => adminAct(b.dataset.act, b));
   app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => act({ type: 'setNextMode', mode: b.dataset.mode }));
   app.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => act({ type: 'settings', settings: { format: b.dataset.fmt }, pickNext: true }));
+  const rbs = $('#rankbysel'); if (rbs) rbs.onchange = () => act({ type: 'settings', settings: { rankBy: rbs.value } });
   const setOrder = ord => act({ type: 'settings', settings: { courtOrder: ord } });
   app.querySelectorAll('[data-cup],[data-cdown]').forEach(b => b.onclick = () => { const ord = window.PLEngine.orderedCourts(S); const c = +(b.dataset.cup || b.dataset.cdown), i = ord.indexOf(c), j = b.dataset.cup ? i - 1 : i + 1; if (i < 0 || j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; setOrder(ord); });
   app.querySelectorAll('[data-corder]').forEach(b => b.onclick = () => setOrder(S.courts.slice().sort((x, y) => b.dataset.corder === 'asc' ? x - y : y - x)));
@@ -2179,8 +2196,9 @@ async function adminAct(k) {
       case 'allIn': case 'allOut': for (const p of S.players.filter(p => !p.removed && p.active !== (k === 'allIn'))) await act({ type: 'updatePlayer', pid: p.id, active: k === 'allIn' }, true); toast('Done'); break;
       case 'team': await act({ type: 'setTeam', p1: $('#tm1').value, p2: $('#tm2').value }); break;
       case 'setCourts': await applyCourts($('#courtlist').value.split(/[^0-9]+/).filter(Boolean)); break;
+      case 'equalGames': await act({ type: 'settings', settings: { winBy: 1, timeCapMin: 0 } }); toast('Games are now win by 1 with no time cap'); break;
       case 'rename': await act({ type: 'rename', name: $('#sname').value }); break;
-      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value, format: $('#format').value } }); break;
+      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value, format: $('#format').value, rankBy: $('#rankBy').value } }); break;
       case 'endSession': if (confirm('End this session? Unplayed rounds (including any with no scores) will be removed. Standings from the completed rounds will be frozen. You can reopen it later.')) { await act({ type: 'endSession' }); tab = 'board'; LS.set('pz-tab', tab); window.scrollTo(0, 0); } break;
       case 'reopen': await act({ type: 'reopen' }); toast('Session reopened'); break;
       case 'csvLocal': { const b = new Blob([REMOTE ? window.PLEngine.csv(S) : window.PLLocal.csv()], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'pickleball-zero-results.csv'; document.body.appendChild(a); a.click(); a.remove(); break; }

@@ -16,6 +16,8 @@ Pick a format on the board before round 1 (or in Settings). You can switch mid-s
 - **Rotate** (default): fair sit-outs, mixed partners, fewest repeat partners and opponents.
 - **Up & down ladder**: winners move up one court, losers move down one, and partners split each round. Top-court winners and bottom-court losers stay. Fixed teams move as a unit. Set the top court under Courts → Court order. Round 1 is a random draw.
 
+**Rank by** (Settings → Ranking, or on the board before round 1): wins (win %, default), total points scored, or point differential. Each falls back through the other measures. The label under the standings names the choice, and bonus rounds, medal seeding and the ladder's first round follow it. Tip: points are fairest when every game is the same length.
+
 ## Releasing
 
 Run `node tools/bump-version.js` before every push. It stamps a new build version into `version.json`, the pages and every script/style link, syncs the shared files into `live/`, and rebuilds `offline.html`. Open pages check `version.json` and show a tap-to-refresh bar when a newer build exists; it never reloads by itself. To show a short maintenance notice, run `node tools/bump-version.js --message "text"` (and `--clear-message` to remove it); you can also edit `version.json` directly and push, no code change needed.

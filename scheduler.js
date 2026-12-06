@@ -445,8 +445,17 @@ function computeStandings(session) {
   }
   const arr = [...st.values()].filter(s => !s.removed);
   arr.forEach(s => { s.pd = s.pf - s.pa; s.pct = (s.w + s.l) ? s.w / (s.w + s.l) : 0; });
-  arr.sort((a, b) => b.pct - a.pct || b.w - a.w || b.pd - a.pd || b.pf - a.pf || a.name.localeCompare(b.name));
+  arr.sort(rankCmp(session.settings && session.settings.rankBy));
   return arr;
+}
+// "Rank by": wins (win %, default), points (total points scored), or diff (point differential).
+// Every option falls back through the other measures, then name, so the order is always stable.
+const RANK_BY = ['wins', 'points', 'diff'];
+function rankCmp(by) {
+  const nm = (a, b) => (a.name || '').localeCompare(b.name || '');
+  if (by === 'points') return (a, b) => b.pf - a.pf || b.pd - a.pd || b.pct - a.pct || b.w - a.w || nm(a, b);
+  if (by === 'diff') return (a, b) => b.pd - a.pd || b.pf - a.pf || b.pct - a.pct || b.w - a.w || nm(a, b);
+  return (a, b) => b.pct - a.pct || b.w - a.w || b.pd - a.pd || b.pf - a.pf || nm(a, b);
 }
 function teamStandings(session, ind) {
   const by = new Map(ind.map(s => [s.id, s]));
@@ -455,7 +464,7 @@ function teamStandings(session, ind) {
     const a = by.get(t.p1), b = by.get(t.p2); if (!a || !b) continue;
     out.push({ teamId: t.id, ids: [t.p1, t.p2], name: a.name + ' & ' + b.name, w: Math.min(a.w, b.w), l: Math.min(a.l, b.l), pd: Math.round((a.pd + b.pd) / 2), pct: (a.pct + b.pct) / 2, pf: (a.pf + b.pf) / 2 });
   }
-  out.sort((a, b) => b.pct - a.pct || b.w - a.w || b.pd - a.pd || b.pf - a.pf);
+  out.sort(rankCmp(session.settings && session.settings.rankBy));
   return out;
 }
 
@@ -486,5 +495,5 @@ function medalMatches(session, format, courts, activeIds) {
   return { matches: ms, sitting: [...activeIds].filter(id => !used.has(id)), notes };
 }
 
-const __api = { generateRound, ladderKeys, chunkUnits, buildHistory, computeStandings, teamStandings, medalMatches, pk, mulberry32 };
+const __api = { rankCmp, RANK_BY, generateRound, ladderKeys, chunkUnits, buildHistory, computeStandings, teamStandings, medalMatches, pk, mulberry32 };
 if (typeof module !== 'undefined' && module.exports) module.exports = __api; else window.PLScheduler = __api;
