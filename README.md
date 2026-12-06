@@ -16,6 +16,10 @@ Pick a format on the board before round 1 (or in Settings). You can switch mid-s
 - **Rotate** (default): fair sit-outs, mixed partners, fewest repeat partners and opponents.
 - **Up & down ladder**: winners move up one court, losers move down one, and partners split each round. Top-court winners and bottom-court losers stay. Fixed teams move as a unit. Set the top court under Courts → Court order. Round 1 is a random draw.
 
+## Releasing
+
+Run `node tools/bump-version.js` before every push. It stamps a new build version into `version.json`, the pages and every script/style link, syncs the shared files into `live/`, and rebuilds `offline.html`. Open pages check `version.json` and show a tap-to-refresh bar when a newer build exists; it never reloads by itself. To show a short maintenance notice, run `node tools/bump-version.js --message "text"` (and `--clear-message` to remove it); you can also edit `version.json` directly and push, no code change needed.
+
 ## License and terms
 
 This project is released under the [MIT License](LICENSE). Copyright 2026 Pickleball Zero. By using the app you agree to the [Terms of Use](terms.html).
