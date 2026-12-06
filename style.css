@@ -120,7 +120,7 @@ html.terms-locked,html.terms-locked body{overflow:hidden}
 .corder li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
 .corder-btns{display:inline-flex;gap:6px}
 .corder-btns .btn{min-width:44px;min-height:40px}
-.fmtseg button{white-space:nowrap}
+.fmtseg{flex-wrap:wrap}.fmtseg button{white-space:nowrap}
 .updatebar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:30;display:grid;gap:6px;max-width:560px;margin:0 auto}
 .updatebar .upd-refresh{width:100%;min-height:48px;padding:10px 14px;border:2px solid var(--brand);border-radius:12px;background:var(--card);color:var(--brand);font:inherit;font-weight:800;text-align:left;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .updatebar .upd-msg{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25)}

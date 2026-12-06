@@ -16,6 +16,8 @@ Pick a format on the board before round 1 (or in Settings). You can switch mid-s
 - **Rotate** (default): fair sit-outs, mixed partners, fewest repeat partners and opponents.
 - **Up & down ladder**: winners move up one court, losers move down one, and partners split each round. Top-court winners and bottom-court losers stay. Fixed teams move as a unit. Set the top court under Courts → Court order. Round 1 is a random draw.
 
+- **Match by record**: after each round, players or fixed teams with similar records (per Rank by) share a court, best records on the top court. Nobody is eliminated; repeat partners and opponents are avoided. Round 1 is a random draw.
+
 **Rank by** (Settings → Ranking, or on the board before round 1): wins (win %, default), total points scored, or point differential. Each falls back through the other measures. The label under the standings names the choice, and bonus rounds, medal seeding and the ladder's first round follow it. Tip: points are fairest when every game is the same length.
 
 ## Releasing

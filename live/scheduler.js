@@ -277,6 +277,10 @@ function structuredRound(c) {
   const rankMap = new Map(st.map((x, i) => [x.id, i]));
   const rankOf = id => rankMap.has(id) ? rankMap.get(id) : st.length;
   const anyGames = st.some(x => x.gp > 0);
+  const by = (opts.settings && opts.settings.rankBy) || 'wins';
+  const recMap = new Map(st.map(x => [x.id, x]));
+  // a player's record as one number: win % (wins), points scored (points) or point differential (diff)
+  const recVal = id => { const x = recMap.get(id); if (!x) return 0; return by === 'points' ? x.pf : by === 'diff' ? x.pd : (x.w + x.l ? x.w / (x.w + x.l) : 0.5) + x.w * 0.001; };
   const ladderRounds = (opts.ladderRounds || []).filter(r => r.matches && r.matches.length);
   if (fmt === 'ladder' && !ladderRounds.length && !anyGames) return null; // first round: random draw, courts in ladder order
   if (fmt === 'swiss' && !anyGames) return null;
@@ -299,14 +303,17 @@ function structuredRound(c) {
       const uk = u => { const ks = u.ids.map(id => keys.get(id)); return { pos: Math.min(...ks.map(k => k.pos)), tag: Math.min(...ks.map(k => k.tag)) }; };
       ordered = live.slice().sort((a, b) => { const x = uk(a), y = uk(b); return x.pos - y.pos || x.tag - y.tag || Math.min(...a.ids.map(rankOf)) - Math.min(...b.ids.map(rankOf)) || jit.get(a) - jit.get(b); });
     } else {
-      const ur = u => u.ids.reduce((n, id) => n + rankOf(id), 0) / u.ids.length;
-      ordered = live.slice().sort((a, b) => ur(a) - ur(b) || jit.get(a) - jit.get(b));
+      // record-based: order by the record that "Rank by" uses; equal records are shuffled so repeat opponents can be avoided
+      const ur = u => u.ids.reduce((n, id) => n + recVal(id), 0) / u.ids.length;
+      ordered = live.slice().sort((a, b) => ur(b) - ur(a) || jit.get(a) - jit.get(b));
     }
     let ch = fmt === 'ladder' ? placeLadder(live, id => keys.get(id), full, small, rankOf, jit, true) : null, rough = ch ? ch.disp * 15 : 0;
     if (!ch) { ch = chunkUnits(ordered, full, small); if (fmt === 'ladder') rough = 600; }
     if (!ch) continue;
     let groups = ch.groups;
-    const extra = fmt === 'ladder' ? (p, q) => [p, q].reduce((n, t) => n + (lastPartner.get(t[0]) === t[1] && teamOf.get(t[0]) !== t[1] ? 400 : 0), 0) : null;
+    const sumRec = t => t.reduce((n, id) => n + recVal(id), 0);
+    const spread = by === 'wins' ? 20 : by === 'points' ? 0.5 : 2;
+    const extra = fmt === 'swiss' ? (p, q) => spread * Math.abs(sumRec(p) - sumRec(q)) : fmt === 'ladder' ? (p, q) => [p, q].reduce((n, t) => n + (lastPartner.get(t[0]) === t[1] && teamOf.get(t[0]) !== t[1] ? 400 : 0), 0) : null;
     let splits = groups.map(gr => bestSplit(gr, history, g, preferMixed, teamOf, extra));
     if (splits.some(x => !x)) continue;
     // cross-court touch-up: move an individual one court when that removes a repeat partner (ladder) or repeat pairing (record)
