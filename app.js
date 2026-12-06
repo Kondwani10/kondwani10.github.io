@@ -118,13 +118,18 @@ function courtCard(r, m, opts = {}) {
   let body;
   if (ct) body = `<div class="team t1"><span class="nm">${m.t1.map((id, i) => nm(id) + (fin && m.scores ? ` <b>${m.scores[i]}</b>` : '')).join(' · ')}</span></div><div class="small muted">Each player keeps their own score. Counts as games played only.</div>`;
   else body = `<div class="team t1 ${w1 ? 'win' : ''}"><span class="nm">${sideText(m.t1)}</span><span class="sc">${fin ? m.s1 : ''}</span></div><div class="vs">vs</div><div class="team t2 ${w2 ? 'win' : ''}"><span class="nm">${sideText(m.t2)}</span><span class="sc">${fin ? m.s2 : ''}</span></div>`;
-  let foot = '';
+  const bo = ct ? 1 : (m.bestOf || 1), gs = Array.isArray(m.games) ? m.games : [];
+  const sw1 = gs.filter(g => g[0] > g[1]).length, sw2 = gs.length - sw1;
+  const boPill = bo > 1 ? `<span class="pill">Best of ${bo}</span>` : '';
+  const gamesLine = bo > 1 && gs.length ? `<div class="small muted games">Games: ${gs.map(g => g[0] + '–' + g[1]).join(', ')}${fin ? '' : ` · series ${sw1}–${sw2} so far`}</div>` : '';
+  const lenPick = opts.pickLen && !ct && !fin && !gs.length && r.status !== 'done' ? `<label class="small lenpick">Match length <select data-mbo="${m.id}" aria-label="Match length for court ${esc(m.court)}">${[[1, 'Single game'], [3, 'Best of 3'], [5, 'Best of 5']].map(([k, l]) => `<option value="${k}" ${bo === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : '';
+  let foot = gamesLine + lenPick;
   if (opts.scorable) {
-    if (m.status === 'skipped') foot = `<span class="pill warn">Skipped</span>`;
-    foot += `<div class="row" style="margin-top:8px"><button class="btn ${fin ? 'sec sm' : ''}" data-score="${m.id}">${fin ? 'Fix score' : 'Enter score'}</button>${opts.admin && fin ? `<button class="btn bad sm" data-clear="${m.id}">Clear</button>` : ''}</div>`;
+    if (m.status === 'skipped') foot += `<span class="pill warn">Skipped</span>`;
+    foot += `<div class="row" style="margin-top:8px"><button class="btn ${fin ? 'sec sm' : ''}" data-score="${m.id}">${fin ? 'Fix score' : (bo > 1 && gs.length ? 'Enter next game' : 'Enter score')}</button>${opts.admin && fin ? `<button class="btn bad sm" data-clear="${m.id}">Clear</button>` : ''}</div>`;
     if (fin) foot += `<div class="small muted">Entered by ${esc(m.by || '?')}${m.capped ? ' · time cap' : ''}</div>`;
   } else if (m.status === 'skipped') foot = `<span class="pill warn">Skipped</span>`;
-  return `<div class="court ${fin ? 'done' : ''} ${mine ? 'mine' : ''}"><div class="cn"><span>Court <b>${esc(m.court)}</b></span><span>${medal}${kind}${fin ? ' <span class="pill ok">Final</span>' : ''}</span></div>${body}${foot}</div>`;
+  return `<div class="court ${fin ? 'done' : ''} ${mine ? 'mine' : ''}"><div class="cn"><span>Court <b>${esc(m.court)}</b></span><span>${medal}${kind}${boPill}${fin ? ' <span class="pill ok">Final</span>' : ''}</span></div>${body}${foot}</div>`;
 }
 function sittingBox(r, label = 'Sitting out / sub') {
   if (!r.sitting || !r.sitting.length) return '';
@@ -221,6 +226,7 @@ function openScore(mid) {
   if (S && S.ended) { toast('This session has ended. Reopen it to change scores.'); return; }
   let r, m; for (const rr of S.rounds) for (const mm of rr.matches) if (mm.id === mid) { r = rr; m = mm; }
   if (!m) return;
+  if (m.kind !== 'cutthroat' && (m.bestOf || 1) > 1) return openSeries(mid);
   const admin = route.view === 'admin';
   const ct = m.kind === 'cutthroat';
   const modal = $('#modal'); modal.hidden = false;
@@ -257,6 +263,54 @@ function openScore(mid) {
     }
   };
   $('#scsave').onclick = () => save();
+}
+// ---------- SERIES SCORE MODAL (best of 3 / 5): one game at a time, same +11 / +6 chips
+function scoreSideHTML(lbl, val, id) {
+  const plain = esc(String(lbl).replace(/<[^>]+>/g, ''));
+  return `<div class="side"><div class="nm">${lbl}</div><div class="score-chips" role="group" aria-label="Set score for ${plain}"><button type="button" class="chip-set" data-set="${id}" data-v="11" aria-label="Set score to 11">+11</button><button type="button" class="chip-set" data-set="${id}" data-v="6" aria-label="Set score to 6">+6</button></div><div class="stepper"><button type="button" data-step="${id}" data-d="-1" aria-label="minus 1">−1</button><input id="${id}" type="number" inputmode="numeric" min="0" max="99" value="${val}" aria-label="score for ${plain}"><button type="button" data-step="${id}" data-d="1" aria-label="plus 1">+1</button></div></div>`;
+}
+function openSeries(mid) {
+  const find = () => { for (const rr of S.rounds) for (const mm of rr.matches) if (mm.id === mid) return { r: rr, m: mm }; return {}; };
+  const admin = route.view === 'admin';
+  const modal = $('#modal'); modal.hidden = false;
+  const close = () => { modal.hidden = true; modal.innerHTML = ''; };
+  const draw = () => {
+    const { m } = find(); if (!m) { close(); return; }
+    const bo = m.bestOf || 3, need = Math.ceil(bo / 2), gs = Array.isArray(m.games) ? m.games : [];
+    const w1 = gs.filter(g => g[0] > g[1]).length, w2 = gs.length - w1, decided = w1 >= need || w2 >= need;
+    const t1 = sideText(m.t1), t2 = sideText(m.t2);
+    const lastCap = gs.length && gs[gs.length - 1][2];
+    modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Enter series score"><h2 style="margin-top:0">Court ${esc(m.court)} · Best of ${bo}</h2><p class="small muted">First to ${need} games wins. Each game to ${S.settings.gameTo}, win by ${S.settings.winBy}.</p>
+    <div class="seriesbox" aria-live="polite"><div class="small"><b>${t1}</b> ${w1}–${w2} <b>${t2}</b></div>${gs.length ? `<ol class="gamelist">${gs.map((g, i) => `<li>Game ${i + 1}: <b>${g[0]}–${g[1]}</b>${g[2] ? ' <span class="small muted">(time cap)</span>' : ''}</li>`).join('')}</ol>` : '<p class="small muted">No games yet.</p>'}${decided ? `<p><span class="pill ok">Series decided</span> ${w1 > w2 ? t1 : t2} won ${Math.max(w1, w2)}–${Math.min(w1, w2)}.</p>` : ''}</div>
+    ${decided ? '' : `<h3 style="margin:10px 0 0">Game ${gs.length + 1}</h3><div class="scorer">${scoreSideHTML(t1, 0, 'sc0')}${scoreSideHTML(t2, 0, 'sc1')}</div><label class="chk"><input type="checkbox" id="capped"> Time cap (this game ended early on time)</label>${admin ? '<label class="chk"><input type="checkbox" id="force"> Organizer override (skip score rules)</label>' : ''}`}
+    <div id="scerr" class="warnbox" hidden></div>
+    <div class="row" style="margin-top:12px">${decided ? '' : `<button class="btn grow" id="scsave">Save game ${gs.length + 1}</button>`}${gs.length ? '<button class="btn sec" id="scundo">Remove last game</button>' : ''}<button class="btn sec" id="sccancel">${decided ? 'Done' : 'Close'}</button></div></div>`;
+    $('#sccancel').onclick = close; modal.onclick = e => { if (e.target === modal) close(); };
+    const markChips = () => modal.querySelectorAll('[data-set]').forEach(b => { const i = $('#' + b.dataset.set); b.setAttribute('aria-pressed', i && String(+i.value) === b.dataset.v ? 'true' : 'false'); });
+    modal.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.step); i.value = Math.max(0, Math.min(99, (+i.value || 0) + +b.dataset.d)); markChips(); });
+    modal.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.set); if (i) { i.value = b.dataset.v; markChips(); } });
+    modal.querySelectorAll('input[type=number]').forEach(i => { i.onfocus = () => i.select(); i.oninput = markChips; });
+    markChips();
+    const send = async (games, baseAt) => {
+      const { m: cur0 } = find();
+      const a = { type: admin ? 'setScoreAdmin' : 'score', matchId: mid, by: admin ? 'Organizer' : (me() ? P(me()).name : 'Player'), baseAt: baseAt != null ? baseAt : (cur0 ? cur0.at : null), games };
+      if (admin && $('#force')) a.force = $('#force').checked;
+      return act(a, true);
+    };
+    const fail = (e, games) => {
+      const box = $('#scerr'); box.hidden = false;
+      if (e.status === 409 && e.data && e.data.current) { const c = e.data.current; box.innerHTML = `${esc(e.message)} <div class="row" style="margin-top:8px"><button class="btn warn sm" id="screp">Replace with mine</button><button class="btn sec sm" id="sckeep">Keep theirs</button></div>`; $('#screp').onclick = () => go2(games, c.at); $('#sckeep').onclick = close; }
+      else { box.textContent = e.message; if (/time cap/i.test(e.message) && $('#capped')) { box.innerHTML += ' <button class="btn sm sec" id="capnow">It was a time cap</button>'; $('#capnow').onclick = () => { $('#capped').checked = true; $('#scsave').click(); }; } }
+    };
+    const go2 = async (games, baseAt) => {
+      try { await send(games, baseAt); const { m: n } = find(); if (n && n.status === 'final') { toast('Series decided ✓'); draw(); } else { toast('Game saved ✓'); draw(); } }
+      catch (e) { fail(e, games); const sv = $('#scsave'); if (sv) sv.disabled = false; }
+    };
+    const sv = $('#scsave');
+    if (sv) sv.onclick = () => { sv.disabled = true; go2(gs.concat([[+$('#sc0').value, +$('#sc1').value, $('#capped').checked ? 1 : 0]])); };
+    const un = $('#scundo'); if (un) un.onclick = () => { un.disabled = true; go2(gs.slice(0, -1)); };
+  };
+  draw();
 }
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-score]'); if (s) { openScore(s.dataset.score); return; }
@@ -301,14 +355,14 @@ function adminBoard() {
   if (S.demo) h += `<div class="warnbox">This is a <b>demo session</b> with made-up names. Delete it on the Data tab when you're done exploring.</div>`;
   const todo = checklist();
   if (!c && !S.rounds.some(r => r.status === 'done')) {
-    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<div class="row" style="margin:8px 0"><b>Format:</b>${fmtSeg(u)}</div><p class="small muted">${FMT_HELP[fmtNow()]}</p><div class="row" style="margin:8px 0"><label><b>Rank by:</b> <select id="rankbysel" aria-label="Rank by"><option value="wins" ${rankBy() === 'wins' ? 'selected' : ''}>Wins</option><option value="points" ${rankBy() === 'points' ? 'selected' : ''}>Total points</option><option value="diff" ${rankBy() === 'diff' ? 'selected' : ''}>Point differential</option></select></label></div><button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
+    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<div class="row" style="margin:8px 0"><b>Format:</b>${fmtSeg(u)}</div><p class="small muted">${FMT_HELP[fmtNow()]}</p><div class="row" style="margin:8px 0"><label><b>Match length:</b> <select id="bestofsel" aria-label="Match length"><option value="1" ${S.settings.bestOf === 1 || !S.settings.bestOf ? 'selected' : ''}>Single game</option><option value="3" ${S.settings.bestOf === 3 ? 'selected' : ''}>Best of 3</option><option value="5" ${S.settings.bestOf === 5 ? 'selected' : ''}>Best of 5</option></select></label></div><div class="row" style="margin:8px 0"><label><b>Rank by:</b> <select id="rankbysel" aria-label="Rank by"><option value="wins" ${rankBy() === 'wins' ? 'selected' : ''}>Wins</option><option value="points" ${rankBy() === 'points' ? 'selected' : ''}>Total points</option><option value="diff" ${rankBy() === 'diff' ? 'selected' : ''}>Point differential</option></select></label></div><button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
   }
   if (c) {
     const outIn = [...c.matches.flatMap(m => [...m.t1, ...m.t2])].filter(id => !P(id).active);
     const left = c.matches.filter(m => m.status !== 'final').length;
     h += `<h2>Now playing · ${esc(roundLabel(c))} ${timerHTML(c)}</h2>`;
     if (outIn.length) h += `<div class="warnbox">${outIn.map(nm).join(', ')} ${outIn.length > 1 ? 'are' : 'is'} checked out but still on a court. Use <b>Sub / swap</b> below to bring in a sitter.</div>`;
-    h += `<div class="courts">${c.matches.map(m => courtCard(c, m, { scorable: true, admin: true })).join('')}</div>${sittingBox(c)}`;
+    h += `<div class="courts">${c.matches.map(m => courtCard(c, m, { scorable: true, admin: true, pickLen: true })).join('')}</div>${sittingBox(c)}`;
     h += swapUI(c);
     h += `<div class="card row">${left ? `<span class="grow">${left} game${left > 1 ? 's' : ''} still playing</span><button class="btn sec" data-act="advanceForce">Advance anyway</button>` : `<span class="grow"><b>All scores in.</b></span><button class="btn" data-act="advance">Next round ▶</button>`}<button class="btn sec sm" data-act="startTimer">Restart timer</button></div>`;
   } else if (S.rounds.some(r => r.status === 'done') && !c) {
@@ -320,7 +374,7 @@ function adminBoard() {
     <p class="small muted">${S.nextMode === 'bonus' ? 'Bonus = high with high by current standings.' : FMT_HELP[fmtNow()]} Changing the type only affects rounds that haven’t started.</p>
     <div class="row"><b>Medal matches:</b><select id="medfmt"><option value="individuals">Top 4: #1+#4 vs #2+#3 (bronze #5–8)</option><option value="mixed">Mixed: top 2 men + top 2 women</option><option value="teams">Fixed teams: #1 vs #2 (bronze #3 vs #4)</option></select><button class="btn sec sm" data-act="medal">🥇 Set up medal round</button>${u && u.type === 'medal' ? '<button class="btn bad sm" data-act="cancelMedal">Cancel medal round</button>' : ''}</div></div>`;
     if (u && nextPending(u)) h += `<p class="muted">${NEXT_PENDING}</p>`;
-    else if (u) h += `${(u.notes || []).map(n => `<div class="warnbox">${esc(n)}</div>`).join('')}<div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}${swapUI(u)}`;
+    else if (u) h += `${(u.notes || []).map(n => `<div class="warnbox">${esc(n)}</div>`).join('')}<div class="courts next-mini">${u.matches.map(m => courtCard(u, m, { pickLen: true })).join('')}</div>${sittingBox(u, 'Sitting next')}${swapUI(u)}`;
     else if (S.nextMode === 'none') h += `<p class="muted">Medal round is the last round. Pick a type above to add more rounds.</p>`;
     else if (S.lastNote) h += `<div class="warnbox">${esc(S.lastNote)}</div>`;
   }
@@ -391,6 +445,7 @@ function adminSettings() {
   <div class="card"><h2 style="margin-top:0">Ranking</h2><label>Rank by ${sel('rankBy', [['wins', 'Wins (win %, default)'], ['points', 'Total points scored'], ['diff', 'Point differential']], rankBy())}</label><p class="small muted">Points follow the person across partners. Ranking drives the standings, bonus rounds, medal seeding and the ladder's first round. You can change it any time.</p>${rankBy() !== 'wins' ? `<p class="small" id="equalhint">${S.settings.winBy === 1 && !S.settings.timeCapMin ? 'Games are equal length (win by 1, no time cap): good for points.' : 'Points are fairest when every game is the same length.'} ${S.settings.winBy === 1 && !S.settings.timeCapMin ? '' : '<button class="btn sec sm" data-act="equalGames">Use equal-length games</button>'}</p>` : ''}</div>
   <div class="card"><h2 style="margin-top:0">Format</h2><label>Regular rounds ${sel('format', [['rotate', 'Rotate partners (fair sit-outs, fewest repeats)'], ['ladder', 'Up & down ladder (winners up, losers down)'], ['swiss', 'Match by record (similar records play each other)']], fmtNow())}</label><p class="small muted">You can change this mid-session; it only affects rounds that haven’t started. Court order for the ladder is on the Courts tab.</p></div>
   <div class="card"><h2 style="margin-top:0">Games</h2><div class="row"><label>Game to ${sel('gameTo', [[11, '11'], [15, '15'], [21, '21'], [7, '7'], [9, '9']], s.gameTo)}</label><label>Win by ${sel('winBy', [[2, '2'], [1, '1']], s.winBy)}</label><label>Time cap ${sel('timeCapMin', [[0, 'none'], [10, '10 min'], [12, '12 min'], [15, '15 min'], [18, '18 min'], [20, '20 min'], [25, '25 min']], s.timeCapMin)}</label></div>
+  <div class="row" style="margin-top:8px"><label>Match length ${sel('bestOf', [[1, 'Single game'], [3, 'Best of 3'], [5, 'Best of 5']], s.bestOf || 1)}</label><label>Medal / finale games ${sel('bestOfMedal', [[1, 'Single game'], [3, 'Best of 3'], [5, 'Best of 5']], s.bestOfMedal || 1)}</label></div><p class="small muted">A series ends when one side wins 2 games (best of 3) or 3 games (best of 5). Standings count match wins; every game's points count toward points and point differential. Changing this only affects rounds that haven’t started; you can also set the length per court on the Board.</p>
   ${ck('autoAdvance', s.autoAdvance, 'Auto-start the next round when every court has reported')}
   ${ck('allowPlayerScores', s.allowPlayerScores, 'Players can enter their own scores (final right away; you can edit or clear any score)')}
   ${ck('preferMixed', s.preferMixed, 'Prefer mixed pairs (one M + one F) when possible')}
@@ -498,6 +553,8 @@ function bindAdmin() {
   app.querySelectorAll('[data-act]').forEach(b => b.onclick = () => adminAct(b.dataset.act, b));
   app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => act({ type: 'setNextMode', mode: b.dataset.mode }));
   app.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => act({ type: 'settings', settings: { format: b.dataset.fmt }, pickNext: true }));
+  app.querySelectorAll('[data-mbo]').forEach(sel => sel.onchange = () => act({ type: 'setMatchBestOf', matchId: sel.dataset.mbo, bestOf: +sel.value }));
+  const bos = $('#bestofsel'); if (bos) bos.onchange = () => act({ type: 'settings', settings: { bestOf: +bos.value } });
   const rbs = $('#rankbysel'); if (rbs) rbs.onchange = () => act({ type: 'settings', settings: { rankBy: rbs.value } });
   const setOrder = ord => act({ type: 'settings', settings: { courtOrder: ord } });
   app.querySelectorAll('[data-cup],[data-cdown]').forEach(b => b.onclick = () => { const ord = window.PLEngine.orderedCourts(S); const c = +(b.dataset.cup || b.dataset.cdown), i = ord.indexOf(c), j = b.dataset.cup ? i - 1 : i + 1; if (i < 0 || j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; setOrder(ord); });
@@ -536,7 +593,7 @@ async function adminAct(k) {
       case 'setCourts': await applyCourts($('#courtlist').value.split(/[^0-9]+/).filter(Boolean)); break;
       case 'equalGames': await act({ type: 'settings', settings: { winBy: 1, timeCapMin: 0 } }); toast('Games are now win by 1 with no time cap'); break;
       case 'rename': await act({ type: 'rename', name: $('#sname').value }); break;
-      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value, format: $('#format').value, rankBy: $('#rankBy').value } }); break;
+      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value, format: $('#format').value, rankBy: $('#rankBy').value, bestOf: +$('#bestOf').value, bestOfMedal: +$('#bestOfMedal').value } }); break;
       case 'endSession': if (confirm('End this session? Unplayed rounds (including any with no scores) will be removed. Standings from the completed rounds will be frozen. You can reopen it later.')) { await act({ type: 'endSession' }); tab = 'board'; LS.set('pz-tab', tab); window.scrollTo(0, 0); } break;
       case 'reopen': await act({ type: 'reopen' }); toast('Session reopened'); break;
       case 'csvLocal': { const b = new Blob([REMOTE ? window.PLEngine.csv(S) : window.PLLocal.csv()], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'pickleball-zero-results.csv'; document.body.appendChild(a); a.click(); a.remove(); break; }

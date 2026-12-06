@@ -127,3 +127,7 @@ html.terms-locked,html.terms-locked body{overflow:hidden}
 .updatebar .upd-msg span{flex:1;min-width:0;overflow-wrap:anywhere}
 .updatebar .upd-x{min-width:44px;min-height:44px;margin:-8px -8px -8px 0;border:0;background:transparent;color:inherit;font:inherit;font-size:18px;cursor:pointer}
 th.rk,td.rk{font-weight:800;background:rgba(11,93,59,.08)}
+.seriesbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
+.gamelist{margin:6px 0 0;padding-left:20px}
+.lenpick{display:flex;align-items:center;gap:6px;margin-top:6px}.lenpick select{min-height:40px}
+.games{margin-top:4px}

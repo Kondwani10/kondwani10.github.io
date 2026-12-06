@@ -445,9 +445,12 @@ function computeStandings(session) {
       const ids = [...m.t1, ...m.t2];
       ids.forEach(id => st.has(id) && st.get(id).gp++);
       if (m.kind === 'cutthroat') continue; // fun game: counts toward games played only
-      const w1 = m.s1 > m.s2;
-      for (const id of m.t1) { const s = st.get(id); if (!s) continue; s.pf += m.s1; s.pa += m.s2; w1 ? s.w++ : s.l++; }
-      for (const id of m.t2) { const s = st.get(id); if (!s) continue; s.pf += m.s2; s.pa += m.s1; w1 ? s.l++ : s.w++; }
+      const w1 = m.s1 > m.s2; // for a best-of series s1/s2 are games won: the match winner takes the win
+      // points come from every game played (a series stores its games); a single game uses its score
+      const hasGames = Array.isArray(m.games) && m.games.length > 0;
+      const p1 = hasGames ? m.games.reduce((n, g) => n + g[0], 0) : m.s1, p2 = hasGames ? m.games.reduce((n, g) => n + g[1], 0) : m.s2;
+      for (const id of m.t1) { const s = st.get(id); if (!s) continue; s.pf += p1; s.pa += p2; w1 ? s.w++ : s.l++; }
+      for (const id of m.t2) { const s = st.get(id); if (!s) continue; s.pf += p2; s.pa += p1; w1 ? s.l++ : s.w++; }
     }
   }
   const arr = [...st.values()].filter(s => !s.removed);
