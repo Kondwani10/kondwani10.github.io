@@ -5,7 +5,7 @@ const rid = (n = 6) => { const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUV
 function newSessionObj(id, adminKey, name, demo) {
   return {
     id, adminKey, name: name || 'Pickleball Zero', demo: !!demo, created: Date.now(), version: 1,
-    settings: { gameTo: 11, winBy: 2, timeCapMin: 15, autoAdvance: false, preferMixed: true, smallCourt: 'auto', medalCounts: false, scoreMode: 'final', allowPlayerScores: true },
+    settings: { gameTo: 11, winBy: 2, timeCapMin: 15, autoAdvance: false, preferMixed: true, smallCourt: 'auto', medalCounts: false, scoreMode: 'final', allowPlayerScores: true, format: 'rotate', courtOrder: [] },
     players: [], teams: [], courts: [], rounds: [], nextMode: 'regular', log: [], medalFormat: null
   };
 }
@@ -24,15 +24,33 @@ function mkRound(s, type, res) {
   return { id: rid(), n: s.rounds.filter(r => r.status !== 'upcoming').length + 1, type, status: 'upcoming', createdAt: Date.now(), startedAt: null, notes: res.notes || [],
     sitting: res.sitting || [], matches: res.matches.map(m => ({ id: rid(), court: m.court, kind: m.kind, t1: m.t1, t2: m.t2, medal: m.medal || null, s1: null, s2: null, scores: null, status: 'pending', capped: false, by: null, at: null })) };
 }
-function genRound(s, mode) {
+const FORMATS = ['rotate', 'ladder', 'swiss'];
+const fmtOf = s => FORMATS.includes(s.settings && s.settings.format) ? s.settings.format : 'rotate';
+const resultsDriven = f => f === 'ladder' || f === 'swiss';
+// Courts ordered top court first (the organizer's ladder order); courts not in the saved order go to the bottom, lowest number first.
+function orderedCourts(s) {
+  const have = new Set(s.courts);
+  const ord = ((s.settings && s.settings.courtOrder) || []).map(Number).filter((c, i, a) => have.has(c) && a.indexOf(c) === i);
+  return ord.concat(s.courts.filter(c => !ord.includes(c)).sort((a, b) => a - b));
+}
+// Signature of a round's results; a results-driven "up next" round is only valid for the results it was built from.
+function roundSig(r) { return r ? r.id + ':' + r.matches.map(m => m.status === 'final' ? m.s1 + '-' + m.s2 : '_').join(',') : ''; }
+function genRound(s, mode, fmtOverride) {
   if (mode === 'medal') {
     const res = S.medalMatches(s, s.medalFormat || 'individuals', s.courts.slice().sort((a, b) => a - b), new Set(active(s).map(p => p.id)));
     if (!res.matches.length) throw new Error(res.notes.join(' '));
     return mkRound(s, 'medal', res);
   }
-  const res = S.generateRound({ players: active(s), teams: activeTeams(s), courts: s.courts.slice(), settings: s.settings, history: S.buildHistory(s), mode, standings: S.computeStandings(s) });
+  const format = mode === 'regular' ? (FORMATS.includes(fmtOverride) ? fmtOverride : fmtOf(s)) : null;
+  const settings = Object.assign({}, s.settings, { format: format || 'rotate' });
+  const ladderRounds = s.rounds.filter(r => r.type !== 'medal' && r.format === 'ladder' && (r.status === 'done' || r.status === 'playing'));
+  const inherit = {}; s.players.forEach(p => { if (p.replacing) inherit[p.id] = p.replacing; });
+  const res = S.generateRound({ players: active(s), teams: activeTeams(s), courts: format && format !== 'rotate' ? orderedCourts(s) : s.courts.slice(), settings, history: S.buildHistory(s), mode, standings: S.computeStandings(s), ladderRounds, inherit });
   if (!res.matches.length) throw new Error(res.notes.join(' ') || 'Not enough players or courts.');
-  return mkRound(s, mode, res);
+  const r = mkRound(s, mode, res);
+  if (format) r.format = format;
+  if (resultsDriven(format)) { r.provisional = true; r.basis = roundSig(cur(s)); }
+  return r;
 }
 function regenUpcoming(s) {
   if (s.ended) return;
@@ -60,6 +78,12 @@ function validScore(s, a, b, capped) {
   return null;
 }
 function findMatch(s, mid) { for (const r of s.rounds) for (const m of r.matches) if (m.id === mid) return { r, m }; return {}; }
+function roundComplete(r) { return !!(r && r.matches.length && r.matches.every(m => m.status === 'final' || m.status === 'skipped')); }
+// Ladder / by-record: rebuild "up next" once every score in the current round is in (and again if a score is fixed).
+function refreshProvisional(s) {
+  const u = upc(s), c = cur(s);
+  if (u && u.provisional && roundComplete(c) && u.basis !== roundSig(c) && !u.edited) regenUpcoming(s);
+}
 function maybeAutoAdvance(s) {
   if (s.ended) return;
   const c = cur(s);
@@ -113,7 +137,10 @@ function advance(s, force) {
   let u = upc(s);
   if (u && u.type !== 'medal' && upcomingStale(s, u)) { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
   if (u && u.type !== 'medal' && u.type !== s.nextMode && s.nextMode !== 'none') { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
+  if (u && u.type === 'regular' && (u.format || 'rotate') !== fmtOf(s)) { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
+  if (u && u.provisional && u.basis !== roundSig(c)) { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
   if (!u) { u = genRound(s, s.nextMode === 'none' ? 'regular' : s.nextMode); s.rounds.push(u); }
+  delete u.provisional; delete u.basis;
   u.status = 'playing'; u.startedAt = Date.now(); u.n = s.rounds.filter(r => r.status !== 'upcoming').length;
   if (u.type === 'medal') { s.nextMode = 'none'; return; }
   regenUpcoming(s);
@@ -153,7 +180,8 @@ function rebuildPlayingRound(s) {
   const keep = { id: c.id, n: c.n, status: 'playing', startedAt: c.startedAt, createdAt: c.createdAt };
   s.rounds.splice(idx, 1);
   try {
-    const r = genRound(s, c.type === 'bonus' ? 'bonus' : c.type === 'medal' ? 'medal' : 'regular');
+    const r = genRound(s, c.type === 'bonus' ? 'bonus' : c.type === 'medal' ? 'medal' : 'regular', c.format);
+    delete r.provisional; delete r.basis;
     r.id = keep.id; r.n = keep.n; r.status = 'playing'; r.startedAt = keep.startedAt || Date.now(); r.createdAt = keep.createdAt;
     s.rounds.splice(idx, 0, r);
   } catch (e) {
@@ -164,6 +192,13 @@ function rebuildPlayingRound(s) {
 function applyCourtChange(s, list, reassignCurrent) {
   const plan = courtChangePlan(s, list);
   if ((cur(s) || s.rounds.some(r => r.status !== 'upcoming')) && !plan.courts.length) throw new Error('Keep at least one court while a session is in progress.');
+  const before = orderedCourts(s);
+  const gone = before.filter(x => !plan.courts.includes(x)), fresh = plan.courts.filter(x => !before.includes(x));
+  if (s.settings.courtOrder && s.settings.courtOrder.length) {
+    let ord = before.slice();
+    if (gone.length === 1 && fresh.length === 1) ord = ord.map(x => x === gone[0] ? fresh[0] : x);
+    s.settings.courtOrder = ord.filter(x => plan.courts.includes(x)).concat(plan.courts.filter(x => !ord.includes(x)));
+  }
   s.courts = plan.courts;
   let msg = 'Courts set to ' + (plan.courts.length ? plan.courts.join(', ') : 'none') + '.';
   const c = cur(s);
@@ -313,7 +348,10 @@ function act(s, a, isAdmin) {
       if (st.timeCapMin != null) o.timeCapMin = Math.max(0, Math.min(120, +st.timeCapMin || 0));
       for (const k of ['autoAdvance', 'preferMixed', 'medalCounts', 'allowPlayerScores']) if (st[k] != null) o[k] = !!st[k];
       if (['auto', 'singles', 'off'].includes(st.smallCourt)) o.smallCourt = st.smallCourt;
-      if (st.preferMixed != null || st.smallCourt != null) regenUpcoming(s);
+      let regen = st.preferMixed != null || st.smallCourt != null;
+      if (st.format != null) { if (!FORMATS.includes(st.format)) throw new Error('Unknown format.'); if (o.format !== st.format) { o.format = st.format; regen = true; } if (a.pickNext && s.nextMode !== 'regular') { s.nextMode = 'regular'; regen = true; } }
+      if (Array.isArray(st.courtOrder)) { const ord = st.courtOrder.map(x => parseInt(x, 10)).filter((x, i, a) => x > 0 && x < 1000 && a.indexOf(x) === i); if (JSON.stringify(ord) !== JSON.stringify(o.courtOrder || [])) { o.courtOrder = ord; if (resultsDriven(fmtOf(s))) regen = true; } }
+      if (regen) regenUpcoming(s);
       break;
     }
     case 'rename': { const n = str(a.name); if (n) s.name = n; break; }
@@ -351,10 +389,10 @@ function act(s, a, isAdmin) {
       }
       m.status = 'final'; m.by = str(a.by) || (isAdmin ? 'Organizer' : 'Player'); m.at = Date.now();
       s.log.push({ at: Date.now(), msg: `Court ${m.court}: ${m.kind === 'cutthroat' ? m.scores.join('-') : m.s1 + '-' + m.s2} entered by ${m.by}` });
-      if (r.status === 'playing') maybeAutoAdvance(s);
+      if (r.status === 'playing') { refreshProvisional(s); maybeAutoAdvance(s); }
       break;
     }
-    case 'clearScore': { const { m } = findMatch(s, a.matchId); if (!m) throw new Error('Game not found.'); m.s1 = m.s2 = null; m.scores = null; m.status = 'pending'; m.by = null; m.at = null; break; }
+    case 'clearScore': { const { r, m } = findMatch(s, a.matchId); if (!m) throw new Error('Game not found.'); m.s1 = m.s2 = null; m.scores = null; m.status = 'pending'; m.by = null; m.at = null; if (r.status === 'playing') refreshProvisional(s); break; }
     case 'swap': {
       // swap two players within a round (sub a sitter in, or move players between courts)
       const r = s.rounds.find(x => x.id === a.roundId); if (!r) throw new Error('Round not found.');
@@ -379,8 +417,8 @@ function act(s, a, isAdmin) {
 function csv(s) {
   const nm = id => (s.players.find(p => p.id === id) || {}).name || '?';
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-  const rows = [['round', 'type', 'court', 'kind', 'medal', 'team1', 'team2', 'score1', 'score2', 'status', 'capped', 'entered_by', 'entered_at']];
-  for (const r of s.rounds) for (const m of r.matches) rows.push([r.n, r.type, m.court, m.kind, m.medal || '', m.t1.map(nm).join(' & '), m.t2.map(nm).join(' & '), m.kind === 'cutthroat' ? (m.scores || []).join('/') : (m.s1 ?? ''), m.kind === 'cutthroat' ? '' : (m.s2 ?? ''), r.status === 'upcoming' ? 'upcoming' : m.status, m.capped ? 'yes' : '', m.by || '', m.at ? new Date(m.at).toISOString() : '']);
+  const rows = [['round', 'type', 'court', 'kind', 'medal', 'team1', 'team2', 'score1', 'score2', 'status', 'capped', 'entered_by', 'entered_at', 'format']];
+  for (const r of s.rounds) for (const m of r.matches) rows.push([r.n, r.type, m.court, m.kind, m.medal || '', m.t1.map(nm).join(' & '), m.t2.map(nm).join(' & '), m.kind === 'cutthroat' ? (m.scores || []).join('/') : (m.s1 ?? ''), m.kind === 'cutthroat' ? '' : (m.s2 ?? ''), r.status === 'upcoming' ? 'upcoming' : m.status, m.capped ? 'yes' : '', m.by || '', m.at ? new Date(m.at).toISOString() : '', r.format || '']);
   rows.push([]); rows.push(['standings_rank', 'player', 'gender', 'W', 'L', 'PF', 'PA', 'PD', 'games', 'sits']);
   S.computeStandings(s).forEach((x, i) => rows.push([i + 1, x.name, x.g, x.w, x.l, x.pf, x.pa, x.pd, x.gp, x.sits]));
   // Extra sections so an import can rebuild sitters, fixed teams, roster and settings.
@@ -388,8 +426,8 @@ function csv(s) {
   const yn = v => v ? 'yes' : 'no';
   const stt = s.settings || {};
   rows.push([]);
-  rows.push(['session', 'name', 'gameTo', 'winBy', 'timeCapMin', 'preferMixed', 'smallCourt', 'medalCounts', 'allowPlayerScores', 'nextMode', 'medalFormat']);
-  rows.push(['session', s.name || '', stt.gameTo, stt.winBy, stt.timeCapMin, yn(stt.preferMixed), stt.smallCourt || 'auto', yn(stt.medalCounts), yn(stt.allowPlayerScores !== false), s.nextMode || '', s.medalFormat || '']);
+  rows.push(['session', 'name', 'gameTo', 'winBy', 'timeCapMin', 'preferMixed', 'smallCourt', 'medalCounts', 'allowPlayerScores', 'nextMode', 'medalFormat', 'format', 'courtOrder']);
+  rows.push(['session', s.name || '', stt.gameTo, stt.winBy, stt.timeCapMin, yn(stt.preferMixed), stt.smallCourt || 'auto', yn(stt.medalCounts), yn(stt.allowPlayerScores !== false), s.nextMode || '', s.medalFormat || '', fmtOf(s), (stt.courtOrder || []).join(' ')]);
   rows.push([]);
   rows.push(['team', 'player1', 'player2']);
   for (const t of s.teams || []) rows.push(['team', nm(t.p1), nm(t.p2)]);
@@ -527,6 +565,8 @@ function importCsv(text, opts) {
     const key = n + ':' + type;
     if (!roundsByKey.has(key)) {
       roundsByKey.set(key, { id: rid(), n, type, status: 'done', createdAt: Date.now(), startedAt: null, notes: [], sitting: [], matches: [] });
+      const fr = (cell(row, hm, 'format') || '').toLowerCase();
+      if (type === 'regular' && FORMATS.includes(fr)) roundsByKey.get(key).format = fr;
     }
     const r = roundsByKey.get(key);
     let kind = (cell(row, hm, 'kind') || 'doubles').toLowerCase().replace(/[-_\s]/g, '');
@@ -638,6 +678,10 @@ function importCsv(text, opts) {
     if (cell(row, hm, 'allowplayerscores')) o.allowPlayerScores = isYes(cell(row, hm, 'allowplayerscores'));
     const nm0 = cell(row, hm, 'nextmode');
     if (['regular', 'bonus', 'none'].includes(nm0)) s.nextMode = nm0;
+    const fm = cell(row, hm, 'format').toLowerCase();
+    if (FORMATS.includes(fm)) o.format = fm;
+    const co = cell(row, hm, 'courtorder');
+    if (co) o.courtOrder = co.split(/[^0-9]+/).map(x => parseInt(x, 10)).filter(x => x > 0 && x < 1000);
     const mf = cell(row, hm, 'medalformat');
     if (['individuals', 'mixed', 'teams'].includes(mf)) s.medalFormat = mf;
   } else {
@@ -738,6 +782,6 @@ function compareStandings(s, standings, notes) {
   if (mismatch) notes.push('Standings recomputed from the games differ from the standings printed in the CSV for ' + mismatch + ' player' + (mismatch === 1 ? '' : 's') + ' (often a missing sit or a medal-counts setting). The games themselves were imported; you can edit scores if something looks off.');
 }
 
-const api = { act, publicView, newSessionObj, csv, importCsv, parseCsvText, rid, endSession, reopenSession, parseCourts, courtChangePlan, leavePlayer };
+const api = { orderedCourts, roundSig, roundComplete, FORMATS, act, publicView, newSessionObj, csv, importCsv, parseCsvText, rid, endSession, reopenSession, parseCourts, courtChangePlan, leavePlayer };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PLEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

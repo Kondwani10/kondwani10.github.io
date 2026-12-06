@@ -116,3 +116,8 @@ html.terms-locked,html.terms-locked body{overflow:hidden}
 @media(max-width:420px){
   .terms-gate .sheet{padding:16px 14px 20px}
 }
+.corder{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;max-width:360px}
+.corder li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.corder-btns{display:inline-flex;gap:6px}
+.corder-btns .btn{min-width:44px;min-height:40px}
+.fmtseg button{white-space:nowrap}

@@ -127,6 +127,11 @@ html.terms-locked,html.terms-locked body{overflow:hidden}
 @media(max-width:420px){
   .terms-gate .sheet{padding:16px 14px 20px}
 }
+.corder{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;max-width:360px}
+.corder li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.corder-btns{display:inline-flex;gap:6px}
+.corder-btns .btn{min-width:44px;min-height:40px}
+.fmtseg button{white-space:nowrap}
 
 </style>
 </head>
@@ -274,6 +279,10 @@ function generateRound(opts) {
   const S = N - 4 * full - small;
   const eff = id => history.eff.get(id) || 0;
   const played = id => history.played.get(id) || 0;
+  if (mode === 'regular' && (settings.format === 'ladder' || settings.format === 'swiss')) {
+    const res = structuredRound({ opts, ids, teams, indiv, g, eff, rng, preferMixed, full, small, S, courts, history, notes });
+    if (res) return res;
+  }
   const rankMap = opts.standings ? rankPlayers(opts.standings) : null;
   const rk = id => rankMap && rankMap.get(id) ? rankMap.get(id).rank : 999;
 
@@ -286,28 +295,9 @@ function generateRound(opts) {
   for (let it = 0; it < iters; it++) {
     if (best && Date.now() > deadline) break;
     // ---- choose sitters
-    const sit = []; let need = S; const chosen = new Set();
-    const order = shuffle(unitsAll, rng);
-    let guard = 0;
-    while (need > 0 && guard++ < 200) {
-      const cands = order.filter(u => !chosen.has(u) && u.ids.length <= need);
-      if (!cands.length) break;
-      const v = Math.min(...cands.map(unitEff));
-      let tier = cands.filter(u => unitEff(u) === v);
-      // gender balance: prefer the surplus gender among remaining individuals
-      const remInd = order.filter(u => !chosen.has(u) && !u.team).map(u => u.ids[0]);
-      const surplus = remInd.filter(id => g(id) === 'M').length - remInd.filter(id => g(id) === 'F').length;
-      if (preferMixed && surplus !== 0 && rng() < 0.92) {
-        const want = surplus > 0 ? 'M' : 'F';
-        const pref = tier.filter(u => !u.team && g(u.ids[0]) === want);
-        if (pref.length) tier = pref;
-      }
-      // prefer individuals over a team unless team fits exactly and random
-      if (tier.some(u => !u.team) && tier.some(u => u.team) && rng() < 0.7) tier = tier.filter(u => !u.team);
-      const pick = tier[Math.floor(rng() * tier.length)];
-      chosen.add(pick); sit.push(...pick.ids); need -= pick.ids.length;
-    }
-    if (need > 0) continue;
+    const pickS = chooseSitters(unitsAll, S, unitEff, g, preferMixed, rng);
+    if (!pickS) continue;
+    const { sit, chosen } = pickS;
     let restUnits = unitsAll.filter(u => !chosen.has(u));
     let restTeams = restUnits.filter(u => u.team).map(u => u.ids);
     let restInd = restUnits.filter(u => !u.team).map(u => u.ids[0]);
@@ -342,6 +332,220 @@ function generateRound(opts) {
   if (best.smallIds.length === 2) out.push({ court: cs[best.matches.length], kind: 'singles', t1: [best.smallIds[0]], t2: [best.smallIds[1]] });
   if (best.smallIds.length === 3) out.push({ court: cs[best.matches.length], kind: 'cutthroat', t1: best.smallIds.slice(), t2: [] });
   return { matches: out, sitting: best.sit, notes, cost: best.cost };
+}
+
+// ---- sitter choice shared by every format: fewest effective sits first, fixed teams sit as a unit.
+function chooseSitters(unitsAll, S, unitEff, g, preferMixed, rng) {
+  const sit = []; let need = S; const chosen = new Set();
+  const order = shuffle(unitsAll, rng);
+  let guard = 0;
+  while (need > 0 && guard++ < 200) {
+    const cands = order.filter(u => !chosen.has(u) && u.ids.length <= need);
+    if (!cands.length) break;
+    const v = Math.min(...cands.map(unitEff));
+    let tier = cands.filter(u => unitEff(u) === v);
+    const remInd = order.filter(u => !chosen.has(u) && !u.team).map(u => u.ids[0]);
+    const surplus = remInd.filter(id => g(id) === 'M').length - remInd.filter(id => g(id) === 'F').length;
+    if (preferMixed && surplus !== 0 && rng() < 0.92) {
+      const want = surplus > 0 ? 'M' : 'F';
+      const pref = tier.filter(u => !u.team && g(u.ids[0]) === want);
+      if (pref.length) tier = pref;
+    }
+    if (tier.some(u => !u.team) && tier.some(u => u.team) && rng() < 0.7) tier = tier.filter(u => !u.team);
+    const pick = tier[Math.floor(rng() * tier.length)];
+    chosen.add(pick); sit.push(...pick.ids); need -= pick.ids.length;
+  }
+  if (need > 0) return null;
+  return { sit, chosen };
+}
+
+// ---- structured formats (court ladder, record-based). courts arrive ordered top court first.
+// Split a group of 4 into two pairs; fixed teams stay together; cost avoids repeat/last partners and same-gender pairs.
+function bestSplit(group, h, g, preferMixed, teamOf, extra) {
+  if (group.length !== 4) return null;
+  const [a, b, c, d] = group;
+  const opts = [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]];
+  let best = null;
+  for (const [p, q] of opts) {
+    const broken = [p, q].some(t => (teamOf.has(t[0]) && teamOf.get(t[0]) !== t[1]) || (teamOf.has(t[1]) && teamOf.get(t[1]) !== t[0]));
+    if (broken) continue;
+    const c0 = pcost(p[0], p[1], h, g, preferMixed) + pcost(q[0], q[1], h, g, preferMixed) + ocost(p, q, h, g) + (extra ? extra(p, q) : 0);
+    if (!best || c0 < best.cost) best = { cost: c0, m: [p, q] };
+  }
+  return best;
+}
+// Chunk ordered units (individuals or fixed teams) into `full` doubles groups of 4 plus `small` leftovers.
+function chunkUnits(units, full, small) {
+  const groups = []; let cur = [], deferred = [];
+  const flush = () => { groups.push(cur); cur = []; };
+  const queue = units.slice();
+  const rest = [];
+  while (queue.length || deferred.length) {
+    if (groups.length >= full) { rest.push(...deferred, ...queue); break; }
+    let u = null;
+    const di = deferred.findIndex(x => cur.length + x.ids.length <= 4);
+    if (di >= 0) u = deferred.splice(di, 1)[0];
+    else if (queue.length) u = queue.shift();
+    else { u = deferred.shift(); }
+    if (cur.length + u.ids.length > 4) { deferred.push(u); if (!queue.length && deferred.every(x => cur.length + x.ids.length > 4)) { flush(); } continue; }
+    cur.push(u);
+    if (cur.reduce((n, x) => n + x.ids.length, 0) === 4) { flush(); }
+  }
+  if (cur.length && groups.length < full) groups.push(cur);
+  // small court can only take individuals: swap a team down there for two individuals from the lowest doubles group
+  for (let guard = 0; guard < 6 && rest.some(u => u.team); guard++) {
+    const t = rest.find(u => u.team);
+    let gi = -1;
+    for (let k = groups.length - 1; k >= 0; k--) if (groups[k].filter(u => !u.team).length >= 2) { gi = k; break; }
+    if (gi < 0) return null;
+    const inds = groups[gi].filter(u => !u.team).slice(-2);
+    groups[gi] = groups[gi].filter(u => !inds.includes(u)).concat([t]);
+    rest.splice(rest.indexOf(t), 1, ...inds);
+  }
+  if (groups.length !== full || groups.some(gr => gr.reduce((n, x) => n + x.ids.length, 0) !== 4)) return null;
+  const restIds = rest.flatMap(u => u.ids);
+  if (restIds.length !== small) return null;
+  return { groups: groups.map(gr => gr.flatMap(u => u.ids)), smallIds: restIds };
+}
+// Ladder placement: players who just played go to the court they earned (overflow takes the nearest open court);
+// everyone else (back from a sit, new, or off the small court) fills the open spots nearest their last court.
+// A fixed team coming back needs two seats on one court, so each court is tried and the least-disruptive one wins.
+function placeLadder(units, keyOf, full, small, rankOf, jit, teamsFirst) {
+  const nat = units.filter(u => u.ids.every(id => keyOf(id).natural)), flo0 = units.filter(u => !nat.includes(u));
+  const uk = u => { const ks = u.ids.map(keyOf); return { pos: Math.min(...ks.map(k => k.pos)), tag: Math.min(...ks.map(k => k.tag)) }; };
+  const cmp = (a, b) => { const x = uk(a), y = uk(b); return x.pos - y.pos || x.tag - y.tag || Math.min(...a.ids.map(rankOf)) - Math.min(...b.ids.map(rankOf)) || jit.get(a) - jit.get(b); };
+  const natSorted = nat.slice().sort((a, b) => (b.ids.length - a.ids.length) || cmp(a, b)); // teams first: individuals are the ones who can slide
+  const floTeams = teamsFirst ? flo0.filter(x => x.team) : [];
+  const attempt = pre => {
+    const cap = Array.from({ length: full }, () => 4);
+    const groups = Array.from({ length: full }, () => []);
+    const smallArr = [];
+    let disp = 0;
+    const put = (u, gi) => { groups[gi].push(...u.ids); cap[gi] -= u.ids.length; disp += u.ids.length * Math.pow(Math.abs(gi - Math.min(uk(u).pos, full - 1)), 2) * (u.ids.every(id => keyOf(id).natural) ? 10 : 1); };
+    for (const [u, gi] of pre) { if (cap[gi] < 2) return null; put(u, gi); }
+    const left = [];
+    for (const u of natSorted) { const gi = Math.min(uk(u).pos, full - 1); if (cap[gi] >= u.ids.length) put(u, gi); else left.push(u); }
+    const flo = flo0.filter(u => !pre.some(p => p[0] === u));
+    const rest = left.concat(flo).sort((a, b) => (b.ids.length - a.ids.length) || cmp(a, b));
+    for (const u of rest) {
+      const want = Math.min(uk(u).pos, full - 1);
+      let gi = -1;
+      for (let d = 0; d < full && gi < 0; d++) for (const c of [want + d, want - d]) if (gi < 0 && c >= 0 && c < full && cap[c] >= u.ids.length) gi = c;
+      if (gi >= 0) put(u, gi);
+      else if (!u.team && smallArr.length < small) { smallArr.push(u.ids[0]); disp += u.ids.every(id => keyOf(id).natural) ? 10 : 1; }
+      else return null;
+    }
+    if (cap.some(c => c !== 0) || smallArr.length !== small) return null;
+    return { groups, smallIds: smallArr, disp };
+  };
+  let best = attempt([]);
+  if (floTeams.length && floTeams.length <= 3) {
+    const combos = [[]];
+    for (const t of floTeams) { const next = []; for (const c of combos) for (let gi = 0; gi < full; gi++) next.push(c.concat([[t, gi]])); combos.splice(0, combos.length, ...next); }
+    for (const c of combos) { const r = attempt(c); if (r && (!best || r.disp < best.disp)) best = r; }
+  }
+  return best;
+}
+// A ladder round's matches are stored top court first, so position = order in the round (court numbers can change later).
+function sortedDoubles(r) { return r.matches.filter(m => m.kind === 'doubles'); }
+// Ladder position for each player: winners move up one court, losers down one; top winners and bottom losers stay.
+// Players with no ladder game yet (or back from a sit) are placed by their last court, else by standings.
+function ladderKeys(ids, ladderRounds, courts, rankOf, inherit) {
+  const keys = new Map();
+  const rounds = ladderRounds.slice().reverse();
+  for (const id0 of ids) {
+    let k = null;
+    const who = [id0]; if (inherit && inherit[id0]) who.push(inherit[id0]); // a replacement takes over the leaver's ladder spot
+    for (const id of who) { if (k) break;
+    for (const r of rounds) {
+      const ds = sortedDoubles(r), P = ds.length;
+      const m = r.matches.find(x => [...x.t1, ...x.t2].includes(id));
+      if (!m) continue;
+      const back = r !== rounds[0] ? 0.4 : 0; // returning from a sit: slot in behind players who just played into this court
+      if (m.kind === 'doubles') {
+        const i = ds.indexOf(m);
+        if (m.status === 'final' && m.s1 !== m.s2) {
+          const won = m.t1.includes(id) ? m.s1 > m.s2 : m.s2 > m.s1;
+          k = won ? { pos: Math.max(i - 1, 0), tag: (i === 0 ? 0 : 0.1) + back } : { pos: Math.min(i + 1, P - 1), tag: (i === P - 1 ? 0.3 : 0.2) + back };
+          if (!back) k.natural = true;
+        } else k = { pos: i, tag: 0.25 + back };
+      } else {
+        k = { pos: Math.max(P - 1, 0), tag: 0.35 + back };
+      }
+      break;
+    } }
+    if (!k) k = { pos: Math.floor(rankOf(id0) / 4), tag: 0.45 };
+    keys.set(id0, k);
+  }
+  return keys;
+}
+function structuredRound(c) {
+  const { opts, ids, teams, indiv, g, eff, rng, preferMixed, full, small, S, courts, history, notes } = c;
+  const fmt = opts.settings.format;
+  const st = opts.standings || [];
+  const rankMap = new Map(st.map((x, i) => [x.id, i]));
+  const rankOf = id => rankMap.has(id) ? rankMap.get(id) : st.length;
+  const anyGames = st.some(x => x.gp > 0);
+  const ladderRounds = (opts.ladderRounds || []).filter(r => r.matches && r.matches.length);
+  if (fmt === 'ladder' && !ladderRounds.length && !anyGames) return null; // first round: random draw, courts in ladder order
+  if (fmt === 'swiss' && !anyGames) return null;
+  const teamOf = new Map(); teams.forEach(t => { teamOf.set(t[0], t[1]); teamOf.set(t[1], t[0]); });
+  const unitsAll = teams.map(t => ({ ids: t.slice(), team: true })).concat(indiv.map(id => ({ ids: [id], team: false })));
+  const unitEff = u => Math.min(...u.ids.map(eff));
+  let best = null;
+  const tries = fmt === 'swiss' ? 60 : 40;
+  const keys = fmt === 'ladder' ? ladderKeys(ids, ladderRounds, courts, rankOf, opts.inherit) : null;
+  const lastPartner = new Map();
+  if (fmt === 'ladder' && ladderRounds.length) for (const m of ladderRounds[ladderRounds.length - 1].matches) if (m.kind === 'doubles') { lastPartner.set(m.t1[0], m.t1[1]); lastPartner.set(m.t1[1], m.t1[0]); lastPartner.set(m.t2[0], m.t2[1]); lastPartner.set(m.t2[1], m.t2[0]); }
+  for (let it = 0; it < tries; it++) {
+    const pickS = chooseSitters(unitsAll, S, unitEff, g, preferMixed, rng);
+    if (!pickS) continue;
+    const { sit, chosen } = pickS;
+    const live = unitsAll.filter(u => !chosen.has(u));
+    const jit = new Map(live.map(u => [u, rng()]));
+    let ordered;
+    if (fmt === 'ladder') {
+      const uk = u => { const ks = u.ids.map(id => keys.get(id)); return { pos: Math.min(...ks.map(k => k.pos)), tag: Math.min(...ks.map(k => k.tag)) }; };
+      ordered = live.slice().sort((a, b) => { const x = uk(a), y = uk(b); return x.pos - y.pos || x.tag - y.tag || Math.min(...a.ids.map(rankOf)) - Math.min(...b.ids.map(rankOf)) || jit.get(a) - jit.get(b); });
+    } else {
+      const ur = u => u.ids.reduce((n, id) => n + rankOf(id), 0) / u.ids.length;
+      ordered = live.slice().sort((a, b) => ur(a) - ur(b) || jit.get(a) - jit.get(b));
+    }
+    let ch = fmt === 'ladder' ? placeLadder(live, id => keys.get(id), full, small, rankOf, jit, true) : null, rough = ch ? ch.disp * 15 : 0;
+    if (!ch) { ch = chunkUnits(ordered, full, small); if (fmt === 'ladder') rough = 600; }
+    if (!ch) continue;
+    let groups = ch.groups;
+    const extra = fmt === 'ladder' ? (p, q) => [p, q].reduce((n, t) => n + (lastPartner.get(t[0]) === t[1] && teamOf.get(t[0]) !== t[1] ? 400 : 0), 0) : null;
+    let splits = groups.map(gr => bestSplit(gr, history, g, preferMixed, teamOf, extra));
+    if (splits.some(x => !x)) continue;
+    // cross-court touch-up: move an individual one court when that removes a repeat partner (ladder) or repeat pairing (record)
+    const W = fmt === 'ladder' ? 150 : 30;
+    const home = new Map(); groups.forEach((gr, gi) => gr.forEach(id => home.set(id, gi)));
+    const pos = (gr, gi) => gr.reduce((n, id) => n + W * Math.abs(gi - home.get(id)), 0);
+    for (let pass = 0; pass < (fmt === 'ladder' ? 0 : 3); pass++) {
+      let changed = false;
+      for (let gi = 0; gi + 1 < groups.length; gi++) {
+        for (const a of groups[gi].slice()) for (const b of groups[gi + 1].slice()) {
+          if (home.get(a) !== gi || home.get(b) !== gi + 1 || teamOf.has(a) || teamOf.has(b) || !groups[gi].includes(a) || !groups[gi + 1].includes(b)) continue;
+          const before = splits[gi].cost + splits[gi + 1].cost + pos(groups[gi], gi) + pos(groups[gi + 1], gi + 1);
+          const g1 = groups[gi].map(x => x === a ? b : x), g2 = groups[gi + 1].map(x => x === b ? a : x);
+          const s1 = bestSplit(g1, history, g, preferMixed, teamOf, extra), s2 = bestSplit(g2, history, g, preferMixed, teamOf, extra);
+          if (!s1 || !s2) continue;
+          if (s1.cost + s2.cost + pos(g1, gi) + pos(g2, gi + 1) < before - 1e-9) { groups[gi] = g1; groups[gi + 1] = g2; splits[gi] = s1; splits[gi + 1] = s2; changed = true; }
+        }
+      }
+      if (!changed) break;
+    }
+    let cost = rough + splits.reduce((n, x) => n + x.cost, 0) + groups.reduce((n, gr, gi) => n + pos(gr, gi), 0) + sit.reduce((a, id) => a + eff(id) * 1000, 0);
+    if (!best || cost < best.cost) best = { cost, groups, splits, sit, smallIds: ch.smallIds };
+    if (fmt === 'ladder' && it > 12 && best && best.cost < 1000 * S + 100) break;
+  }
+  if (!best) return null;
+  const out = [];
+  best.splits.forEach((x, i) => out.push({ court: courts[i], kind: 'doubles', t1: x.m[0], t2: x.m[1] }));
+  if (best.smallIds.length === 2) out.push({ court: courts[best.splits.length], kind: 'singles', t1: [best.smallIds[0]], t2: [best.smallIds[1]] });
+  if (best.smallIds.length === 3) out.push({ court: courts[best.splits.length], kind: 'cutthroat', t1: best.smallIds.slice(), t2: [] });
+  return { matches: out, sitting: best.sit, notes, cost: best.cost, format: fmt };
 }
 
 function pcost(a, b, h, g, preferMixed) {
@@ -491,7 +695,7 @@ function medalMatches(session, format, courts, activeIds) {
   return { matches: ms, sitting: [...activeIds].filter(id => !used.has(id)), notes };
 }
 
-const __api = { generateRound, buildHistory, computeStandings, teamStandings, medalMatches, pk, mulberry32 };
+const __api = { generateRound, ladderKeys, chunkUnits, buildHistory, computeStandings, teamStandings, medalMatches, pk, mulberry32 };
 if (typeof module !== 'undefined' && module.exports) module.exports = __api; else window.PLScheduler = __api;
 
 ;
@@ -502,7 +706,7 @@ const rid = (n = 6) => { const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUV
 function newSessionObj(id, adminKey, name, demo) {
   return {
     id, adminKey, name: name || 'Pickleball Zero', demo: !!demo, created: Date.now(), version: 1,
-    settings: { gameTo: 11, winBy: 2, timeCapMin: 15, autoAdvance: false, preferMixed: true, smallCourt: 'auto', medalCounts: false, scoreMode: 'final', allowPlayerScores: true },
+    settings: { gameTo: 11, winBy: 2, timeCapMin: 15, autoAdvance: false, preferMixed: true, smallCourt: 'auto', medalCounts: false, scoreMode: 'final', allowPlayerScores: true, format: 'rotate', courtOrder: [] },
     players: [], teams: [], courts: [], rounds: [], nextMode: 'regular', log: [], medalFormat: null
   };
 }
@@ -521,15 +725,33 @@ function mkRound(s, type, res) {
   return { id: rid(), n: s.rounds.filter(r => r.status !== 'upcoming').length + 1, type, status: 'upcoming', createdAt: Date.now(), startedAt: null, notes: res.notes || [],
     sitting: res.sitting || [], matches: res.matches.map(m => ({ id: rid(), court: m.court, kind: m.kind, t1: m.t1, t2: m.t2, medal: m.medal || null, s1: null, s2: null, scores: null, status: 'pending', capped: false, by: null, at: null })) };
 }
-function genRound(s, mode) {
+const FORMATS = ['rotate', 'ladder', 'swiss'];
+const fmtOf = s => FORMATS.includes(s.settings && s.settings.format) ? s.settings.format : 'rotate';
+const resultsDriven = f => f === 'ladder' || f === 'swiss';
+// Courts ordered top court first (the organizer's ladder order); courts not in the saved order go to the bottom, lowest number first.
+function orderedCourts(s) {
+  const have = new Set(s.courts);
+  const ord = ((s.settings && s.settings.courtOrder) || []).map(Number).filter((c, i, a) => have.has(c) && a.indexOf(c) === i);
+  return ord.concat(s.courts.filter(c => !ord.includes(c)).sort((a, b) => a - b));
+}
+// Signature of a round's results; a results-driven "up next" round is only valid for the results it was built from.
+function roundSig(r) { return r ? r.id + ':' + r.matches.map(m => m.status === 'final' ? m.s1 + '-' + m.s2 : '_').join(',') : ''; }
+function genRound(s, mode, fmtOverride) {
   if (mode === 'medal') {
     const res = S.medalMatches(s, s.medalFormat || 'individuals', s.courts.slice().sort((a, b) => a - b), new Set(active(s).map(p => p.id)));
     if (!res.matches.length) throw new Error(res.notes.join(' '));
     return mkRound(s, 'medal', res);
   }
-  const res = S.generateRound({ players: active(s), teams: activeTeams(s), courts: s.courts.slice(), settings: s.settings, history: S.buildHistory(s), mode, standings: S.computeStandings(s) });
+  const format = mode === 'regular' ? (FORMATS.includes(fmtOverride) ? fmtOverride : fmtOf(s)) : null;
+  const settings = Object.assign({}, s.settings, { format: format || 'rotate' });
+  const ladderRounds = s.rounds.filter(r => r.type !== 'medal' && r.format === 'ladder' && (r.status === 'done' || r.status === 'playing'));
+  const inherit = {}; s.players.forEach(p => { if (p.replacing) inherit[p.id] = p.replacing; });
+  const res = S.generateRound({ players: active(s), teams: activeTeams(s), courts: format && format !== 'rotate' ? orderedCourts(s) : s.courts.slice(), settings, history: S.buildHistory(s), mode, standings: S.computeStandings(s), ladderRounds, inherit });
   if (!res.matches.length) throw new Error(res.notes.join(' ') || 'Not enough players or courts.');
-  return mkRound(s, mode, res);
+  const r = mkRound(s, mode, res);
+  if (format) r.format = format;
+  if (resultsDriven(format)) { r.provisional = true; r.basis = roundSig(cur(s)); }
+  return r;
 }
 function regenUpcoming(s) {
   if (s.ended) return;
@@ -557,6 +779,12 @@ function validScore(s, a, b, capped) {
   return null;
 }
 function findMatch(s, mid) { for (const r of s.rounds) for (const m of r.matches) if (m.id === mid) return { r, m }; return {}; }
+function roundComplete(r) { return !!(r && r.matches.length && r.matches.every(m => m.status === 'final' || m.status === 'skipped')); }
+// Ladder / by-record: rebuild "up next" once every score in the current round is in (and again if a score is fixed).
+function refreshProvisional(s) {
+  const u = upc(s), c = cur(s);
+  if (u && u.provisional && roundComplete(c) && u.basis !== roundSig(c) && !u.edited) regenUpcoming(s);
+}
 function maybeAutoAdvance(s) {
   if (s.ended) return;
   const c = cur(s);
@@ -610,7 +838,10 @@ function advance(s, force) {
   let u = upc(s);
   if (u && u.type !== 'medal' && upcomingStale(s, u)) { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
   if (u && u.type !== 'medal' && u.type !== s.nextMode && s.nextMode !== 'none') { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
+  if (u && u.type === 'regular' && (u.format || 'rotate') !== fmtOf(s)) { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
+  if (u && u.provisional && u.basis !== roundSig(c)) { s.rounds.splice(s.rounds.indexOf(u), 1); u = null; }
   if (!u) { u = genRound(s, s.nextMode === 'none' ? 'regular' : s.nextMode); s.rounds.push(u); }
+  delete u.provisional; delete u.basis;
   u.status = 'playing'; u.startedAt = Date.now(); u.n = s.rounds.filter(r => r.status !== 'upcoming').length;
   if (u.type === 'medal') { s.nextMode = 'none'; return; }
   regenUpcoming(s);
@@ -650,7 +881,8 @@ function rebuildPlayingRound(s) {
   const keep = { id: c.id, n: c.n, status: 'playing', startedAt: c.startedAt, createdAt: c.createdAt };
   s.rounds.splice(idx, 1);
   try {
-    const r = genRound(s, c.type === 'bonus' ? 'bonus' : c.type === 'medal' ? 'medal' : 'regular');
+    const r = genRound(s, c.type === 'bonus' ? 'bonus' : c.type === 'medal' ? 'medal' : 'regular', c.format);
+    delete r.provisional; delete r.basis;
     r.id = keep.id; r.n = keep.n; r.status = 'playing'; r.startedAt = keep.startedAt || Date.now(); r.createdAt = keep.createdAt;
     s.rounds.splice(idx, 0, r);
   } catch (e) {
@@ -661,6 +893,13 @@ function rebuildPlayingRound(s) {
 function applyCourtChange(s, list, reassignCurrent) {
   const plan = courtChangePlan(s, list);
   if ((cur(s) || s.rounds.some(r => r.status !== 'upcoming')) && !plan.courts.length) throw new Error('Keep at least one court while a session is in progress.');
+  const before = orderedCourts(s);
+  const gone = before.filter(x => !plan.courts.includes(x)), fresh = plan.courts.filter(x => !before.includes(x));
+  if (s.settings.courtOrder && s.settings.courtOrder.length) {
+    let ord = before.slice();
+    if (gone.length === 1 && fresh.length === 1) ord = ord.map(x => x === gone[0] ? fresh[0] : x);
+    s.settings.courtOrder = ord.filter(x => plan.courts.includes(x)).concat(plan.courts.filter(x => !ord.includes(x)));
+  }
   s.courts = plan.courts;
   let msg = 'Courts set to ' + (plan.courts.length ? plan.courts.join(', ') : 'none') + '.';
   const c = cur(s);
@@ -810,7 +1049,10 @@ function act(s, a, isAdmin) {
       if (st.timeCapMin != null) o.timeCapMin = Math.max(0, Math.min(120, +st.timeCapMin || 0));
       for (const k of ['autoAdvance', 'preferMixed', 'medalCounts', 'allowPlayerScores']) if (st[k] != null) o[k] = !!st[k];
       if (['auto', 'singles', 'off'].includes(st.smallCourt)) o.smallCourt = st.smallCourt;
-      if (st.preferMixed != null || st.smallCourt != null) regenUpcoming(s);
+      let regen = st.preferMixed != null || st.smallCourt != null;
+      if (st.format != null) { if (!FORMATS.includes(st.format)) throw new Error('Unknown format.'); if (o.format !== st.format) { o.format = st.format; regen = true; } if (a.pickNext && s.nextMode !== 'regular') { s.nextMode = 'regular'; regen = true; } }
+      if (Array.isArray(st.courtOrder)) { const ord = st.courtOrder.map(x => parseInt(x, 10)).filter((x, i, a) => x > 0 && x < 1000 && a.indexOf(x) === i); if (JSON.stringify(ord) !== JSON.stringify(o.courtOrder || [])) { o.courtOrder = ord; if (resultsDriven(fmtOf(s))) regen = true; } }
+      if (regen) regenUpcoming(s);
       break;
     }
     case 'rename': { const n = str(a.name); if (n) s.name = n; break; }
@@ -848,10 +1090,10 @@ function act(s, a, isAdmin) {
       }
       m.status = 'final'; m.by = str(a.by) || (isAdmin ? 'Organizer' : 'Player'); m.at = Date.now();
       s.log.push({ at: Date.now(), msg: `Court ${m.court}: ${m.kind === 'cutthroat' ? m.scores.join('-') : m.s1 + '-' + m.s2} entered by ${m.by}` });
-      if (r.status === 'playing') maybeAutoAdvance(s);
+      if (r.status === 'playing') { refreshProvisional(s); maybeAutoAdvance(s); }
       break;
     }
-    case 'clearScore': { const { m } = findMatch(s, a.matchId); if (!m) throw new Error('Game not found.'); m.s1 = m.s2 = null; m.scores = null; m.status = 'pending'; m.by = null; m.at = null; break; }
+    case 'clearScore': { const { r, m } = findMatch(s, a.matchId); if (!m) throw new Error('Game not found.'); m.s1 = m.s2 = null; m.scores = null; m.status = 'pending'; m.by = null; m.at = null; if (r.status === 'playing') refreshProvisional(s); break; }
     case 'swap': {
       // swap two players within a round (sub a sitter in, or move players between courts)
       const r = s.rounds.find(x => x.id === a.roundId); if (!r) throw new Error('Round not found.');
@@ -876,8 +1118,8 @@ function act(s, a, isAdmin) {
 function csv(s) {
   const nm = id => (s.players.find(p => p.id === id) || {}).name || '?';
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-  const rows = [['round', 'type', 'court', 'kind', 'medal', 'team1', 'team2', 'score1', 'score2', 'status', 'capped', 'entered_by', 'entered_at']];
-  for (const r of s.rounds) for (const m of r.matches) rows.push([r.n, r.type, m.court, m.kind, m.medal || '', m.t1.map(nm).join(' & '), m.t2.map(nm).join(' & '), m.kind === 'cutthroat' ? (m.scores || []).join('/') : (m.s1 ?? ''), m.kind === 'cutthroat' ? '' : (m.s2 ?? ''), r.status === 'upcoming' ? 'upcoming' : m.status, m.capped ? 'yes' : '', m.by || '', m.at ? new Date(m.at).toISOString() : '']);
+  const rows = [['round', 'type', 'court', 'kind', 'medal', 'team1', 'team2', 'score1', 'score2', 'status', 'capped', 'entered_by', 'entered_at', 'format']];
+  for (const r of s.rounds) for (const m of r.matches) rows.push([r.n, r.type, m.court, m.kind, m.medal || '', m.t1.map(nm).join(' & '), m.t2.map(nm).join(' & '), m.kind === 'cutthroat' ? (m.scores || []).join('/') : (m.s1 ?? ''), m.kind === 'cutthroat' ? '' : (m.s2 ?? ''), r.status === 'upcoming' ? 'upcoming' : m.status, m.capped ? 'yes' : '', m.by || '', m.at ? new Date(m.at).toISOString() : '', r.format || '']);
   rows.push([]); rows.push(['standings_rank', 'player', 'gender', 'W', 'L', 'PF', 'PA', 'PD', 'games', 'sits']);
   S.computeStandings(s).forEach((x, i) => rows.push([i + 1, x.name, x.g, x.w, x.l, x.pf, x.pa, x.pd, x.gp, x.sits]));
   // Extra sections so an import can rebuild sitters, fixed teams, roster and settings.
@@ -885,8 +1127,8 @@ function csv(s) {
   const yn = v => v ? 'yes' : 'no';
   const stt = s.settings || {};
   rows.push([]);
-  rows.push(['session', 'name', 'gameTo', 'winBy', 'timeCapMin', 'preferMixed', 'smallCourt', 'medalCounts', 'allowPlayerScores', 'nextMode', 'medalFormat']);
-  rows.push(['session', s.name || '', stt.gameTo, stt.winBy, stt.timeCapMin, yn(stt.preferMixed), stt.smallCourt || 'auto', yn(stt.medalCounts), yn(stt.allowPlayerScores !== false), s.nextMode || '', s.medalFormat || '']);
+  rows.push(['session', 'name', 'gameTo', 'winBy', 'timeCapMin', 'preferMixed', 'smallCourt', 'medalCounts', 'allowPlayerScores', 'nextMode', 'medalFormat', 'format', 'courtOrder']);
+  rows.push(['session', s.name || '', stt.gameTo, stt.winBy, stt.timeCapMin, yn(stt.preferMixed), stt.smallCourt || 'auto', yn(stt.medalCounts), yn(stt.allowPlayerScores !== false), s.nextMode || '', s.medalFormat || '', fmtOf(s), (stt.courtOrder || []).join(' ')]);
   rows.push([]);
   rows.push(['team', 'player1', 'player2']);
   for (const t of s.teams || []) rows.push(['team', nm(t.p1), nm(t.p2)]);
@@ -1024,6 +1266,8 @@ function importCsv(text, opts) {
     const key = n + ':' + type;
     if (!roundsByKey.has(key)) {
       roundsByKey.set(key, { id: rid(), n, type, status: 'done', createdAt: Date.now(), startedAt: null, notes: [], sitting: [], matches: [] });
+      const fr = (cell(row, hm, 'format') || '').toLowerCase();
+      if (type === 'regular' && FORMATS.includes(fr)) roundsByKey.get(key).format = fr;
     }
     const r = roundsByKey.get(key);
     let kind = (cell(row, hm, 'kind') || 'doubles').toLowerCase().replace(/[-_\s]/g, '');
@@ -1135,6 +1379,10 @@ function importCsv(text, opts) {
     if (cell(row, hm, 'allowplayerscores')) o.allowPlayerScores = isYes(cell(row, hm, 'allowplayerscores'));
     const nm0 = cell(row, hm, 'nextmode');
     if (['regular', 'bonus', 'none'].includes(nm0)) s.nextMode = nm0;
+    const fm = cell(row, hm, 'format').toLowerCase();
+    if (FORMATS.includes(fm)) o.format = fm;
+    const co = cell(row, hm, 'courtorder');
+    if (co) o.courtOrder = co.split(/[^0-9]+/).map(x => parseInt(x, 10)).filter(x => x > 0 && x < 1000);
     const mf = cell(row, hm, 'medalformat');
     if (['individuals', 'mixed', 'teams'].includes(mf)) s.medalFormat = mf;
   } else {
@@ -1235,7 +1483,7 @@ function compareStandings(s, standings, notes) {
   if (mismatch) notes.push('Standings recomputed from the games differ from the standings printed in the CSV for ' + mismatch + ' player' + (mismatch === 1 ? '' : 's') + ' (often a missing sit or a medal-counts setting). The games themselves were imported; you can edit scores if something looks off.');
 }
 
-const api = { act, publicView, newSessionObj, csv, importCsv, parseCsvText, rid, endSession, reopenSession, parseCourts, courtChangePlan, leavePlayer };
+const api = { orderedCourts, roundSig, roundComplete, FORMATS, act, publicView, newSessionObj, csv, importCsv, parseCsvText, rid, endSession, reopenSession, parseCourts, courtChangePlan, leavePlayer };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PLEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1491,7 +1739,17 @@ const cur = () => S.rounds.find(r => r.status === 'playing');
 const upc = () => S.rounds.find(r => r.status === 'upcoming');
 const lastMedal = () => [...S.rounds].reverse().find(r => r.type === 'medal');
 const me = () => LS.get('pz-me-' + route.id, '');
-const roundLabel = r => r.type === 'medal' ? 'Medal round' : r.type === 'bonus' ? `Round ${r.n} · Bonus (by standings)` : `Round ${r.n}`;
+const FMT_LABEL = { rotate: 'Rotate', ladder: 'Up & down ladder', swiss: 'Match by record' };
+const FMT_HELP = { rotate: 'Rotate = fair sit-outs, mixed partners, fewest repeats.', ladder: 'Up & down ladder = winners move up a court, losers move down, partners split each round. Top-court winners and bottom-court losers stay. Set the top court on the Courts tab.', swiss: 'Match by record = players with similar records play each other, avoiding repeat partners and opponents.' };
+const fmtNow = () => (S.settings && S.settings.format) || 'rotate';
+const roundLabel = r => r.type === 'medal' ? 'Medal round' : r.type === 'bonus' ? `Round ${r.n} · Bonus (by standings)` : `Round ${r.n}${r.format && r.format !== 'rotate' ? ' · ' + FMT_LABEL[r.format] : ''}`;
+// a ladder / by-record "up next" round is only shown once it was built from this round's final scores
+const nextPending = u => { if (!u || !u.provisional || !window.PLEngine) return false; const c = cur(); return !!c && (!window.PLEngine.roundComplete(c) || u.basis !== window.PLEngine.roundSig(c)); };
+const NEXT_PENDING = 'Courts for the next round are set from this round’s results. They appear here once every score is in.';
+function fmtSeg(u) {
+  const med = u && u.type === 'medal', f = fmtNow();
+  return `<div class="seg fmtseg" role="group" aria-label="Next round type">${['rotate', 'ladder'].map(k => `<button data-fmt="${k}" aria-pressed="${S.nextMode === 'regular' && f === k && !med}">${k === 'rotate' ? 'Rotate' : 'Ladder'}</button>`).join('')}<button data-mode="bonus" aria-pressed="${S.nextMode === 'bonus' && !med}">Bonus</button></div>`;
+}
 function matchOf(r, id) { return r && r.matches.find(m => [...m.t1, ...m.t2].includes(id)); }
 function sideText(ids) { return ids.map(nm).join(' &amp; '); }
 
@@ -1500,7 +1758,7 @@ function courtCard(r, m, opts = {}) {
   const mine = opts.me && [...m.t1, ...m.t2].includes(opts.me);
   const w1 = fin && m.s1 > m.s2, w2 = fin && m.s2 > m.s1;
   const medal = m.medal ? `<span class="pill ${m.medal}">${m.medal === 'gold' ? '🥇 Gold match' : '🥉 Bronze match'}</span>` : '';
-  const kind = m.kind === 'singles' ? '<span class="pill">Singles</span>' : ct ? '<span class="pill">Cut-throat (3 players)</span>' : '';
+  const kind = (m.kind === 'singles' ? '<span class="pill">Singles</span>' : ct ? '<span class="pill">Cut-throat (3 players)</span>' : '') + (r && r.format === 'ladder' && m.kind === 'doubles' && r.matches.find(x => x.kind === 'doubles') === m ? '<span class="pill gold">▲ Top court</span>' : '');
   let body;
   if (ct) body = `<div class="team t1"><span class="nm">${m.t1.map((id, i) => nm(id) + (fin && m.scores ? ` <b>${m.scores[i]}</b>` : '')).join(' · ')}</span></div><div class="small muted">Each player keeps their own score. Counts as games played only.</div>`;
   else body = `<div class="team t1 ${w1 ? 'win' : ''}"><span class="nm">${sideText(m.t1)}</span><span class="sc">${fin ? m.s1 : ''}</span></div><div class="vs">vs</div><div class="team t2 ${w2 ? 'win' : ''}"><span class="nm">${sideText(m.t2)}</span><span class="sc">${fin ? m.s2 : ''}</span></div>`;
@@ -1579,7 +1837,7 @@ function renderPlayer() {
   let mine = '';
   if (myId && P(myId).name !== '?') {
     const mc = matchOf(c, myId), mu = matchOf(u, myId);
-    const desc = (r, m) => { if (!r) return '<span>Not scheduled yet</span>'; if (!m) return r.sitting.includes(myId) ? '<span class="big">🪑 Sitting out (sub)</span>' : '<span>Not in this round (checked out?)</span>';
+    const desc = (r, m) => { if (!r) return '<span>Not scheduled yet</span>'; if (r === u && nextPending(u)) return '<span>Set from this round’s results</span>'; if (!m) return r.sitting.includes(myId) ? '<span class="big">🪑 Sitting out (sub)</span>' : '<span>Not in this round (checked out?)</span>';
       const mySide = m.t1.includes(myId) ? m.t1 : m.t2, opp = m.t1.includes(myId) ? m.t2 : m.t1;
       if (m.kind === 'cutthroat') return `<span class="big">Court ${esc(m.court)}</span><br>Cut-throat with ${m.t1.filter(x => x !== myId).map(nm).join(' &amp; ')}`;
       return `<span class="big">Court ${esc(m.court)}</span><br>${mySide.length > 1 ? 'Partner: <b>' + mySide.filter(x => x !== myId).map(nm).join('') + '</b><br>' : ''}vs <b>${sideText(opp)}</b>${m.status === 'final' ? `<br>Final: ${m.t1.includes(myId) ? m.s1 + '–' + m.s2 : m.s2 + '–' + m.s1}` : ''}`; };
@@ -1591,7 +1849,7 @@ function renderPlayer() {
   ${mine}
   ${podiumHTML()}
   ${c ? `<h2>Now playing · ${esc(roundLabel(c))} ${timerHTML(c)}</h2><div class="courts">${c.matches.map(m => courtCard(c, m, { me: myId, scorable: S.settings.allowPlayerScores })).join('')}</div>${sittingBox(c)}` : `<div class="card"><h2>Waiting to start</h2><p class="muted">The organizer hasn't started round 1 yet. This page updates by itself.</p></div>`}
-  ${u ? `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, { me: myId })).join('')}</div>${sittingBox(u, 'Sitting next')}<p class="small muted">Up next can still change if people check in or out.</p>` : ''}
+  ${u ? (nextPending(u) ? `<h2>Up next · ${esc(roundLabel(u))}</h2><p class="muted">${NEXT_PENDING}</p>` : `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, { me: myId })).join('')}</div>${sittingBox(u, 'Sitting next')}<p class="small muted">Up next can still change if people check in or out.</p>`) : ''}
   <h2>Standings</h2><div class="card">${standingsTable()}</div>
   <div class="card noprint"><h3>Share this page</h3><div class="row"><button class="btn sec" id="sharebtn">Share link</button><a class="btn sec" href="${vlink('tv')}">TV mode</a></div><div style="margin-top:10px">${qrImg(playerLink(), 170)}</div></div>`;
   $('#mesel').onchange = e => { LS.set('pz-me-' + route.id, e.target.value); render(); };
@@ -1685,7 +1943,7 @@ function adminBoard() {
   if (S.demo) h += `<div class="warnbox">This is a <b>demo session</b> with made-up names. Delete it on the Data tab when you're done exploring.</div>`;
   const todo = checklist();
   if (!c && !S.rounds.some(r => r.status === 'done')) {
-    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
+    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<div class="row" style="margin:8px 0"><b>Format:</b>${fmtSeg(u)}</div><p class="small muted">${FMT_HELP[fmtNow()]}</p><button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
   }
   if (c) {
     const outIn = [...c.matches.flatMap(m => [...m.t1, ...m.t2])].filter(id => !P(id).active);
@@ -1700,10 +1958,11 @@ function adminBoard() {
   }
   if (S.rounds.length) {
     h += `<h2>Up next ${u ? '· ' + esc(roundLabel(u)) : ''}</h2>`;
-    h += `<div class="card"><div class="row"><span><b>Next round type:</b></span><div class="seg" role="group"><button data-mode="regular" aria-pressed="${S.nextMode === 'regular' && !(u && u.type === 'medal')}">Rotate</button><button data-mode="bonus" aria-pressed="${S.nextMode === 'bonus' && !(u && u.type === 'medal')}">Bonus (by standings)</button></div><button class="btn sec sm" data-act="regen">↻ Reshuffle</button></div>
-    <p class="small muted">Rotate = fair sit-outs, mixed partners, fewest repeats. Bonus = high with high by current standings.</p>
+    h += `<div class="card"><div class="row"><span><b>Next round type:</b></span>${fmtSeg(u)}<button class="btn sec sm" data-act="regen">↻ Reshuffle</button></div>
+    <p class="small muted">${S.nextMode === 'bonus' ? 'Bonus = high with high by current standings.' : FMT_HELP[fmtNow()]} Changing the type only affects rounds that haven’t started.</p>
     <div class="row"><b>Medal matches:</b><select id="medfmt"><option value="individuals">Top 4: #1+#4 vs #2+#3 (bronze #5–8)</option><option value="mixed">Mixed: top 2 men + top 2 women</option><option value="teams">Fixed teams: #1 vs #2 (bronze #3 vs #4)</option></select><button class="btn sec sm" data-act="medal">🥇 Set up medal round</button>${u && u.type === 'medal' ? '<button class="btn bad sm" data-act="cancelMedal">Cancel medal round</button>' : ''}</div></div>`;
-    if (u) h += `${(u.notes || []).map(n => `<div class="warnbox">${esc(n)}</div>`).join('')}<div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}${swapUI(u)}`;
+    if (u && nextPending(u)) h += `<p class="muted">${NEXT_PENDING}</p>`;
+    else if (u) h += `${(u.notes || []).map(n => `<div class="warnbox">${esc(n)}</div>`).join('')}<div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}${swapUI(u)}`;
     else if (S.nextMode === 'none') h += `<p class="muted">Medal round is the last round. Pick a type above to add more rounds.</p>`;
     else if (S.lastNote) h += `<div class="warnbox">${esc(S.lastNote)}</div>`;
   }
@@ -1755,13 +2014,23 @@ function adminCourts() {
   const uniq = [...new Set(nums)];
   return `<div class="card"><h2 style="margin-top:0">Courts in use</h2><p class="small muted">You can change courts mid-session: drop one, add one, or swap (for example 15 → 12). Finished rounds keep their original court numbers. If the current round is on a court you're retiring and has no scores yet, you'll be asked whether to reassign it. If some games already have scores, those courts stay as they are and the new list starts with the next unplayed round.</p><div class="cgrid">${uniq.map(n => `<button data-court="${n}" aria-pressed="${set.has(n)}" ${S.ended ? 'disabled' : ''}>${n}</button>`).join('')}</div>
   <div class="row" style="margin-top:12px"><input id="courtlist" data-keep="courtlist" placeholder="e.g. 6, 7, 12" value="${esc(S.courts.join(', '))}" aria-label="Court numbers" ${S.ended ? 'disabled' : ''}><button class="btn sm" data-act="setCourts" ${S.ended ? 'disabled' : ''}>Set courts</button></div>
-  <p><b>Using:</b> ${S.courts.length ? S.courts.map(c => `<span class="pill">Court ${c}</span>`).join(' ') : '<span class="muted">none</span>'}</p></div>`;
+  <p><b>Using:</b> ${S.courts.length ? S.courts.map(c => `<span class="pill">Court ${c}</span>`).join(' ') : '<span class="muted">none</span>'}</p></div>
+  ${courtOrderCard()}`;
+}
+function courtOrderCard() {
+  if (!S.courts.length) return '';
+  const ord = window.PLEngine.orderedCourts(S);
+  const f = fmtNow();
+  return `<div class="card" id="courtorder"><h2 style="margin-top:0">Court order (top court first)</h2><p class="small muted">Used by the <b>Up &amp; down ladder</b>${f === 'swiss' ? ' and <b>Match by record</b>' : ''} format: the top court is where winners climb to. ${f === 'rotate' ? 'Your current format is Rotate, so this only matters if you switch.' : 'Changes apply from the next round that hasn’t started.'}</p>
+  <ol class="corder">${ord.map((c, i) => `<li><span class="pill ${i === 0 ? 'gold' : ''}">${i === 0 ? '▲ ' : ''}Court ${c}</span><span class="corder-btns"><button class="btn sec sm" data-cup="${c}" ${i === 0 || S.ended ? 'disabled' : ''} aria-label="Move court ${c} up">↑</button><button class="btn sec sm" data-cdown="${c}" ${i === ord.length - 1 || S.ended ? 'disabled' : ''} aria-label="Move court ${c} down">↓</button></span></li>`).join('')}</ol>
+  <div class="row"><button class="btn sec sm" data-corder="asc" ${S.ended ? 'disabled' : ''}>Lowest number on top</button><button class="btn sec sm" data-corder="desc" ${S.ended ? 'disabled' : ''}>Highest number on top</button></div></div>`;
 }
 function adminSettings() {
   const s = S.settings;
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const ck = (id, v, l) => `<label class="chk"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> ${l}</label>`;
   return `<div class="card"><h2 style="margin-top:0">Session</h2><div class="row"><input id="sname" data-keep="sname" value="${esc(S.name)}" aria-label="Session name" class="grow"><button class="btn sm" data-act="rename">Rename</button></div></div>
+  <div class="card"><h2 style="margin-top:0">Format</h2><label>Regular rounds ${sel('format', [['rotate', 'Rotate partners (fair sit-outs, fewest repeats)'], ['ladder', 'Up & down ladder (winners up, losers down)']], fmtNow())}</label><p class="small muted">You can change this mid-session; it only affects rounds that haven’t started. Court order for the ladder is on the Courts tab.</p></div>
   <div class="card"><h2 style="margin-top:0">Games</h2><div class="row"><label>Game to ${sel('gameTo', [[11, '11'], [15, '15'], [21, '21'], [7, '7'], [9, '9']], s.gameTo)}</label><label>Win by ${sel('winBy', [[2, '2'], [1, '1']], s.winBy)}</label><label>Time cap ${sel('timeCapMin', [[0, 'none'], [10, '10 min'], [12, '12 min'], [15, '15 min'], [18, '18 min'], [20, '20 min'], [25, '25 min']], s.timeCapMin)}</label></div>
   ${ck('autoAdvance', s.autoAdvance, 'Auto-start the next round when every court has reported')}
   ${ck('allowPlayerScores', s.allowPlayerScores, 'Players can enter their own scores (final right away; you can edit or clear any score)')}
@@ -1869,6 +2138,10 @@ function openLeave(pid) {
 function bindAdmin() {
   app.querySelectorAll('[data-act]').forEach(b => b.onclick = () => adminAct(b.dataset.act, b));
   app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => act({ type: 'setNextMode', mode: b.dataset.mode }));
+  app.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => act({ type: 'settings', settings: { format: b.dataset.fmt }, pickNext: true }));
+  const setOrder = ord => act({ type: 'settings', settings: { courtOrder: ord } });
+  app.querySelectorAll('[data-cup],[data-cdown]').forEach(b => b.onclick = () => { const ord = window.PLEngine.orderedCourts(S); const c = +(b.dataset.cup || b.dataset.cdown), i = ord.indexOf(c), j = b.dataset.cup ? i - 1 : i + 1; if (i < 0 || j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; setOrder(ord); });
+  app.querySelectorAll('[data-corder]').forEach(b => b.onclick = () => setOrder(S.courts.slice().sort((x, y) => b.dataset.corder === 'asc' ? x - y : y - x)));
   app.querySelectorAll('[data-in]').forEach(b => b.onclick = () => act({ type: 'updatePlayer', pid: b.dataset.in, active: b.getAttribute('aria-pressed') !== 'true' }, true));
   app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => act({ type: 'updatePlayer', pid: b.dataset.pid, g: b.dataset.g }, true));
   app.querySelectorAll('[data-pname]').forEach(i => i.onchange = () => act({ type: 'updatePlayer', pid: i.dataset.pname, name: i.value }, true));
@@ -1902,7 +2175,7 @@ async function adminAct(k) {
       case 'team': await act({ type: 'setTeam', p1: $('#tm1').value, p2: $('#tm2').value }); break;
       case 'setCourts': await applyCourts($('#courtlist').value.split(/[^0-9]+/).filter(Boolean)); break;
       case 'rename': await act({ type: 'rename', name: $('#sname').value }); break;
-      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value } }); break;
+      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value, format: $('#format').value } }); break;
       case 'endSession': if (confirm('End this session? Unplayed rounds (including any with no scores) will be removed. Standings from the completed rounds will be frozen. You can reopen it later.')) { await act({ type: 'endSession' }); tab = 'board'; LS.set('pz-tab', tab); window.scrollTo(0, 0); } break;
       case 'reopen': await act({ type: 'reopen' }); toast('Session reopened'); break;
       case 'csvLocal': { const b = new Blob([REMOTE ? window.PLEngine.csv(S) : window.PLLocal.csv()], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'pickleball-zero-results.csv'; document.body.appendChild(a); a.click(); a.remove(); break; }
@@ -1954,7 +2227,7 @@ function renderTV() {
   }
   const c = cur(), u = upc();
   app.innerHTML = `<div class="tvgrid"><div>${podiumHTML()}${c ? `<h1>Now playing · ${esc(roundLabel(c))} ${timerHTML(c)}</h1><div class="courts">${c.matches.map(m => courtCard(c, m, {})).join('')}</div>${sittingBox(c)}` : '<h1>Waiting for round 1…</h1>'}
-  ${u ? `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}` : ''}</div>
+  ${u ? (nextPending(u) ? `<h2>Up next · ${esc(roundLabel(u))}</h2><p class="muted">${NEXT_PENDING}</p>` : `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}`) : ''}</div>
   <div><h2>Top players</h2><div class="card">${standingsTable(8)}</div><div class="card" style="text-align:center"><b>Scan for your next game & to enter scores</b><br>${qrImg(playerLink(), 220)}</div></div></div>`;
 }
 // ---------- PRINT

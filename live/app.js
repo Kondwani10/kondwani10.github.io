@@ -95,7 +95,17 @@ const cur = () => S.rounds.find(r => r.status === 'playing');
 const upc = () => S.rounds.find(r => r.status === 'upcoming');
 const lastMedal = () => [...S.rounds].reverse().find(r => r.type === 'medal');
 const me = () => LS.get('pz-me-' + route.id, '');
-const roundLabel = r => r.type === 'medal' ? 'Medal round' : r.type === 'bonus' ? `Round ${r.n} · Bonus (by standings)` : `Round ${r.n}`;
+const FMT_LABEL = { rotate: 'Rotate', ladder: 'Up & down ladder', swiss: 'Match by record' };
+const FMT_HELP = { rotate: 'Rotate = fair sit-outs, mixed partners, fewest repeats.', ladder: 'Up & down ladder = winners move up a court, losers move down, partners split each round. Top-court winners and bottom-court losers stay. Set the top court on the Courts tab.', swiss: 'Match by record = players with similar records play each other, avoiding repeat partners and opponents.' };
+const fmtNow = () => (S.settings && S.settings.format) || 'rotate';
+const roundLabel = r => r.type === 'medal' ? 'Medal round' : r.type === 'bonus' ? `Round ${r.n} · Bonus (by standings)` : `Round ${r.n}${r.format && r.format !== 'rotate' ? ' · ' + FMT_LABEL[r.format] : ''}`;
+// a ladder / by-record "up next" round is only shown once it was built from this round's final scores
+const nextPending = u => { if (!u || !u.provisional || !window.PLEngine) return false; const c = cur(); return !!c && (!window.PLEngine.roundComplete(c) || u.basis !== window.PLEngine.roundSig(c)); };
+const NEXT_PENDING = 'Courts for the next round are set from this round’s results. They appear here once every score is in.';
+function fmtSeg(u) {
+  const med = u && u.type === 'medal', f = fmtNow();
+  return `<div class="seg fmtseg" role="group" aria-label="Next round type">${['rotate', 'ladder'].map(k => `<button data-fmt="${k}" aria-pressed="${S.nextMode === 'regular' && f === k && !med}">${k === 'rotate' ? 'Rotate' : 'Ladder'}</button>`).join('')}<button data-mode="bonus" aria-pressed="${S.nextMode === 'bonus' && !med}">Bonus</button></div>`;
+}
 function matchOf(r, id) { return r && r.matches.find(m => [...m.t1, ...m.t2].includes(id)); }
 function sideText(ids) { return ids.map(nm).join(' &amp; '); }
 
@@ -104,7 +114,7 @@ function courtCard(r, m, opts = {}) {
   const mine = opts.me && [...m.t1, ...m.t2].includes(opts.me);
   const w1 = fin && m.s1 > m.s2, w2 = fin && m.s2 > m.s1;
   const medal = m.medal ? `<span class="pill ${m.medal}">${m.medal === 'gold' ? '🥇 Gold match' : '🥉 Bronze match'}</span>` : '';
-  const kind = m.kind === 'singles' ? '<span class="pill">Singles</span>' : ct ? '<span class="pill">Cut-throat (3 players)</span>' : '';
+  const kind = (m.kind === 'singles' ? '<span class="pill">Singles</span>' : ct ? '<span class="pill">Cut-throat (3 players)</span>' : '') + (r && r.format === 'ladder' && m.kind === 'doubles' && r.matches.find(x => x.kind === 'doubles') === m ? '<span class="pill gold">▲ Top court</span>' : '');
   let body;
   if (ct) body = `<div class="team t1"><span class="nm">${m.t1.map((id, i) => nm(id) + (fin && m.scores ? ` <b>${m.scores[i]}</b>` : '')).join(' · ')}</span></div><div class="small muted">Each player keeps their own score. Counts as games played only.</div>`;
   else body = `<div class="team t1 ${w1 ? 'win' : ''}"><span class="nm">${sideText(m.t1)}</span><span class="sc">${fin ? m.s1 : ''}</span></div><div class="vs">vs</div><div class="team t2 ${w2 ? 'win' : ''}"><span class="nm">${sideText(m.t2)}</span><span class="sc">${fin ? m.s2 : ''}</span></div>`;
@@ -183,7 +193,7 @@ function renderPlayer() {
   let mine = '';
   if (myId && P(myId).name !== '?') {
     const mc = matchOf(c, myId), mu = matchOf(u, myId);
-    const desc = (r, m) => { if (!r) return '<span>Not scheduled yet</span>'; if (!m) return r.sitting.includes(myId) ? '<span class="big">🪑 Sitting out (sub)</span>' : '<span>Not in this round (checked out?)</span>';
+    const desc = (r, m) => { if (!r) return '<span>Not scheduled yet</span>'; if (r === u && nextPending(u)) return '<span>Set from this round’s results</span>'; if (!m) return r.sitting.includes(myId) ? '<span class="big">🪑 Sitting out (sub)</span>' : '<span>Not in this round (checked out?)</span>';
       const mySide = m.t1.includes(myId) ? m.t1 : m.t2, opp = m.t1.includes(myId) ? m.t2 : m.t1;
       if (m.kind === 'cutthroat') return `<span class="big">Court ${esc(m.court)}</span><br>Cut-throat with ${m.t1.filter(x => x !== myId).map(nm).join(' &amp; ')}`;
       return `<span class="big">Court ${esc(m.court)}</span><br>${mySide.length > 1 ? 'Partner: <b>' + mySide.filter(x => x !== myId).map(nm).join('') + '</b><br>' : ''}vs <b>${sideText(opp)}</b>${m.status === 'final' ? `<br>Final: ${m.t1.includes(myId) ? m.s1 + '–' + m.s2 : m.s2 + '–' + m.s1}` : ''}`; };
@@ -195,7 +205,7 @@ function renderPlayer() {
   ${mine}
   ${podiumHTML()}
   ${c ? `<h2>Now playing · ${esc(roundLabel(c))} ${timerHTML(c)}</h2><div class="courts">${c.matches.map(m => courtCard(c, m, { me: myId, scorable: S.settings.allowPlayerScores })).join('')}</div>${sittingBox(c)}` : `<div class="card"><h2>Waiting to start</h2><p class="muted">The organizer hasn't started round 1 yet. This page updates by itself.</p></div>`}
-  ${u ? `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, { me: myId })).join('')}</div>${sittingBox(u, 'Sitting next')}<p class="small muted">Up next can still change if people check in or out.</p>` : ''}
+  ${u ? (nextPending(u) ? `<h2>Up next · ${esc(roundLabel(u))}</h2><p class="muted">${NEXT_PENDING}</p>` : `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, { me: myId })).join('')}</div>${sittingBox(u, 'Sitting next')}<p class="small muted">Up next can still change if people check in or out.</p>`) : ''}
   <h2>Standings</h2><div class="card">${standingsTable()}</div>
   <div class="card noprint"><h3>Share this page</h3><div class="row"><button class="btn sec" id="sharebtn">Share link</button><a class="btn sec" href="${vlink('tv')}">TV mode</a></div><div style="margin-top:10px">${qrImg(playerLink(), 170)}</div></div>`;
   $('#mesel').onchange = e => { LS.set('pz-me-' + route.id, e.target.value); render(); };
@@ -289,7 +299,7 @@ function adminBoard() {
   if (S.demo) h += `<div class="warnbox">This is a <b>demo session</b> with made-up names. Delete it on the Data tab when you're done exploring.</div>`;
   const todo = checklist();
   if (!c && !S.rounds.some(r => r.status === 'done')) {
-    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
+    h += `<div class="card"><h1>Ready to play?</h1>${todo.length ? '<ol>' + todo.map(t => `<li>${t}</li>`).join('') + '</ol>' : `<p>${S.players.filter(p => p.active && !p.removed).length} players checked in on courts ${S.courts.join(', ')}.</p>`}<div class="row" style="margin:8px 0"><b>Format:</b>${fmtSeg(u)}</div><p class="small muted">${FMT_HELP[fmtNow()]}</p><button class="btn" data-act="start" ${todo.length ? 'disabled' : ''}>▶ Start round 1</button></div>`;
   }
   if (c) {
     const outIn = [...c.matches.flatMap(m => [...m.t1, ...m.t2])].filter(id => !P(id).active);
@@ -304,10 +314,11 @@ function adminBoard() {
   }
   if (S.rounds.length) {
     h += `<h2>Up next ${u ? '· ' + esc(roundLabel(u)) : ''}</h2>`;
-    h += `<div class="card"><div class="row"><span><b>Next round type:</b></span><div class="seg" role="group"><button data-mode="regular" aria-pressed="${S.nextMode === 'regular' && !(u && u.type === 'medal')}">Rotate</button><button data-mode="bonus" aria-pressed="${S.nextMode === 'bonus' && !(u && u.type === 'medal')}">Bonus (by standings)</button></div><button class="btn sec sm" data-act="regen">↻ Reshuffle</button></div>
-    <p class="small muted">Rotate = fair sit-outs, mixed partners, fewest repeats. Bonus = high with high by current standings.</p>
+    h += `<div class="card"><div class="row"><span><b>Next round type:</b></span>${fmtSeg(u)}<button class="btn sec sm" data-act="regen">↻ Reshuffle</button></div>
+    <p class="small muted">${S.nextMode === 'bonus' ? 'Bonus = high with high by current standings.' : FMT_HELP[fmtNow()]} Changing the type only affects rounds that haven’t started.</p>
     <div class="row"><b>Medal matches:</b><select id="medfmt"><option value="individuals">Top 4: #1+#4 vs #2+#3 (bronze #5–8)</option><option value="mixed">Mixed: top 2 men + top 2 women</option><option value="teams">Fixed teams: #1 vs #2 (bronze #3 vs #4)</option></select><button class="btn sec sm" data-act="medal">🥇 Set up medal round</button>${u && u.type === 'medal' ? '<button class="btn bad sm" data-act="cancelMedal">Cancel medal round</button>' : ''}</div></div>`;
-    if (u) h += `${(u.notes || []).map(n => `<div class="warnbox">${esc(n)}</div>`).join('')}<div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}${swapUI(u)}`;
+    if (u && nextPending(u)) h += `<p class="muted">${NEXT_PENDING}</p>`;
+    else if (u) h += `${(u.notes || []).map(n => `<div class="warnbox">${esc(n)}</div>`).join('')}<div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}${swapUI(u)}`;
     else if (S.nextMode === 'none') h += `<p class="muted">Medal round is the last round. Pick a type above to add more rounds.</p>`;
     else if (S.lastNote) h += `<div class="warnbox">${esc(S.lastNote)}</div>`;
   }
@@ -359,13 +370,23 @@ function adminCourts() {
   const uniq = [...new Set(nums)];
   return `<div class="card"><h2 style="margin-top:0">Courts in use</h2><p class="small muted">You can change courts mid-session: drop one, add one, or swap (for example 15 → 12). Finished rounds keep their original court numbers. If the current round is on a court you're retiring and has no scores yet, you'll be asked whether to reassign it. If some games already have scores, those courts stay as they are and the new list starts with the next unplayed round.</p><div class="cgrid">${uniq.map(n => `<button data-court="${n}" aria-pressed="${set.has(n)}" ${S.ended ? 'disabled' : ''}>${n}</button>`).join('')}</div>
   <div class="row" style="margin-top:12px"><input id="courtlist" data-keep="courtlist" placeholder="e.g. 6, 7, 12" value="${esc(S.courts.join(', '))}" aria-label="Court numbers" ${S.ended ? 'disabled' : ''}><button class="btn sm" data-act="setCourts" ${S.ended ? 'disabled' : ''}>Set courts</button></div>
-  <p><b>Using:</b> ${S.courts.length ? S.courts.map(c => `<span class="pill">Court ${c}</span>`).join(' ') : '<span class="muted">none</span>'}</p></div>`;
+  <p><b>Using:</b> ${S.courts.length ? S.courts.map(c => `<span class="pill">Court ${c}</span>`).join(' ') : '<span class="muted">none</span>'}</p></div>
+  ${courtOrderCard()}`;
+}
+function courtOrderCard() {
+  if (!S.courts.length) return '';
+  const ord = window.PLEngine.orderedCourts(S);
+  const f = fmtNow();
+  return `<div class="card" id="courtorder"><h2 style="margin-top:0">Court order (top court first)</h2><p class="small muted">Used by the <b>Up &amp; down ladder</b>${f === 'swiss' ? ' and <b>Match by record</b>' : ''} format: the top court is where winners climb to. ${f === 'rotate' ? 'Your current format is Rotate, so this only matters if you switch.' : 'Changes apply from the next round that hasn’t started.'}</p>
+  <ol class="corder">${ord.map((c, i) => `<li><span class="pill ${i === 0 ? 'gold' : ''}">${i === 0 ? '▲ ' : ''}Court ${c}</span><span class="corder-btns"><button class="btn sec sm" data-cup="${c}" ${i === 0 || S.ended ? 'disabled' : ''} aria-label="Move court ${c} up">↑</button><button class="btn sec sm" data-cdown="${c}" ${i === ord.length - 1 || S.ended ? 'disabled' : ''} aria-label="Move court ${c} down">↓</button></span></li>`).join('')}</ol>
+  <div class="row"><button class="btn sec sm" data-corder="asc" ${S.ended ? 'disabled' : ''}>Lowest number on top</button><button class="btn sec sm" data-corder="desc" ${S.ended ? 'disabled' : ''}>Highest number on top</button></div></div>`;
 }
 function adminSettings() {
   const s = S.settings;
   const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const ck = (id, v, l) => `<label class="chk"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> ${l}</label>`;
   return `<div class="card"><h2 style="margin-top:0">Session</h2><div class="row"><input id="sname" data-keep="sname" value="${esc(S.name)}" aria-label="Session name" class="grow"><button class="btn sm" data-act="rename">Rename</button></div></div>
+  <div class="card"><h2 style="margin-top:0">Format</h2><label>Regular rounds ${sel('format', [['rotate', 'Rotate partners (fair sit-outs, fewest repeats)'], ['ladder', 'Up & down ladder (winners up, losers down)']], fmtNow())}</label><p class="small muted">You can change this mid-session; it only affects rounds that haven’t started. Court order for the ladder is on the Courts tab.</p></div>
   <div class="card"><h2 style="margin-top:0">Games</h2><div class="row"><label>Game to ${sel('gameTo', [[11, '11'], [15, '15'], [21, '21'], [7, '7'], [9, '9']], s.gameTo)}</label><label>Win by ${sel('winBy', [[2, '2'], [1, '1']], s.winBy)}</label><label>Time cap ${sel('timeCapMin', [[0, 'none'], [10, '10 min'], [12, '12 min'], [15, '15 min'], [18, '18 min'], [20, '20 min'], [25, '25 min']], s.timeCapMin)}</label></div>
   ${ck('autoAdvance', s.autoAdvance, 'Auto-start the next round when every court has reported')}
   ${ck('allowPlayerScores', s.allowPlayerScores, 'Players can enter their own scores (final right away; you can edit or clear any score)')}
@@ -473,6 +494,10 @@ function openLeave(pid) {
 function bindAdmin() {
   app.querySelectorAll('[data-act]').forEach(b => b.onclick = () => adminAct(b.dataset.act, b));
   app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => act({ type: 'setNextMode', mode: b.dataset.mode }));
+  app.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => act({ type: 'settings', settings: { format: b.dataset.fmt }, pickNext: true }));
+  const setOrder = ord => act({ type: 'settings', settings: { courtOrder: ord } });
+  app.querySelectorAll('[data-cup],[data-cdown]').forEach(b => b.onclick = () => { const ord = window.PLEngine.orderedCourts(S); const c = +(b.dataset.cup || b.dataset.cdown), i = ord.indexOf(c), j = b.dataset.cup ? i - 1 : i + 1; if (i < 0 || j < 0 || j >= ord.length) return; [ord[i], ord[j]] = [ord[j], ord[i]]; setOrder(ord); });
+  app.querySelectorAll('[data-corder]').forEach(b => b.onclick = () => setOrder(S.courts.slice().sort((x, y) => b.dataset.corder === 'asc' ? x - y : y - x)));
   app.querySelectorAll('[data-in]').forEach(b => b.onclick = () => act({ type: 'updatePlayer', pid: b.dataset.in, active: b.getAttribute('aria-pressed') !== 'true' }, true));
   app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => act({ type: 'updatePlayer', pid: b.dataset.pid, g: b.dataset.g }, true));
   app.querySelectorAll('[data-pname]').forEach(i => i.onchange = () => act({ type: 'updatePlayer', pid: i.dataset.pname, name: i.value }, true));
@@ -506,7 +531,7 @@ async function adminAct(k) {
       case 'team': await act({ type: 'setTeam', p1: $('#tm1').value, p2: $('#tm2').value }); break;
       case 'setCourts': await applyCourts($('#courtlist').value.split(/[^0-9]+/).filter(Boolean)); break;
       case 'rename': await act({ type: 'rename', name: $('#sname').value }); break;
-      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value } }); break;
+      case 'saveSettings': await act({ type: 'settings', settings: { gameTo: +$('#gameTo').value, winBy: +$('#winBy').value, timeCapMin: +$('#timeCapMin').value, autoAdvance: $('#autoAdvance').checked, allowPlayerScores: $('#allowPlayerScores').checked, preferMixed: $('#preferMixed').checked, medalCounts: $('#medalCounts').checked, smallCourt: $('#smallCourt').value, format: $('#format').value } }); break;
       case 'endSession': if (confirm('End this session? Unplayed rounds (including any with no scores) will be removed. Standings from the completed rounds will be frozen. You can reopen it later.')) { await act({ type: 'endSession' }); tab = 'board'; LS.set('pz-tab', tab); window.scrollTo(0, 0); } break;
       case 'reopen': await act({ type: 'reopen' }); toast('Session reopened'); break;
       case 'csvLocal': { const b = new Blob([REMOTE ? window.PLEngine.csv(S) : window.PLLocal.csv()], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'pickleball-zero-results.csv'; document.body.appendChild(a); a.click(); a.remove(); break; }
@@ -558,7 +583,7 @@ function renderTV() {
   }
   const c = cur(), u = upc();
   app.innerHTML = `<div class="tvgrid"><div>${podiumHTML()}${c ? `<h1>Now playing · ${esc(roundLabel(c))} ${timerHTML(c)}</h1><div class="courts">${c.matches.map(m => courtCard(c, m, {})).join('')}</div>${sittingBox(c)}` : '<h1>Waiting for round 1…</h1>'}
-  ${u ? `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}` : ''}</div>
+  ${u ? (nextPending(u) ? `<h2>Up next · ${esc(roundLabel(u))}</h2><p class="muted">${NEXT_PENDING}</p>` : `<h2>Up next · ${esc(roundLabel(u))}</h2><div class="courts next-mini">${u.matches.map(m => courtCard(u, m, {})).join('')}</div>${sittingBox(u, 'Sitting next')}`) : ''}</div>
   <div><h2>Top players</h2><div class="card">${standingsTable(8)}</div><div class="card" style="text-align:center"><b>Scan for your next game & to enter scores</b><br>${qrImg(playerLink(), 220)}</div></div></div>`;
 }
 // ---------- PRINT
