@@ -76,7 +76,7 @@ window.PL_REMOTE = true;
       return { id: j.id, key: j.key };
     }
     const m = path.match(/^\/api\/s\/([a-f0-9]{16})(\/action)?$/);
-    if (!m) throw fail('Session not found', 404);
+    if (!m) throw fail('Bad session link.', 400);
     const id = m[1];
     if (!m[2]) {
       const row = await getRow(id);

@@ -131,3 +131,9 @@ th.rk,td.rk{font-weight:800;background:rgba(11,93,59,.08)}
 .gamelist{margin:6px 0 0;padding-left:20px}
 .lenpick{display:flex;align-items:center;gap:6px;margin-top:6px}.lenpick select{min-height:40px}
 .games{margin-top:4px}
+
+.minerow{padding:8px 0;border-bottom:1px solid var(--line);align-items:center;gap:8px}
+.minerow:last-child{border-bottom:0}
+.mineacts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.minerm{min-width:38px;padding:6px 10px;font-size:18px;line-height:1}
+.minerow-gone{color:var(--bad)}

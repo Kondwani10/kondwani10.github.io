@@ -42,10 +42,24 @@ async function api(path, opts = {}) {
   return j;
 }
 async function load() {
-  try { const j = await api('/api/s/' + route.id); setState(j); $('#live').className = 'live ' + (sseOK ? 'on' : ''); }
-  catch (e) { if (e.status === 404) { app.innerHTML = `<div class="card"><h1>Session not found</h1><p>This session may have been deleted. <a href="${HOME}">Go home</a></p></div>`; stopLive(); }
-    else if (e.status === 403) { app.innerHTML = `<div class="card"><h1>Organizer link not valid</h1><p>The key in this link is wrong. <a href="${sl(route.id)}">Open the player view</a></p></div>`; stopLive(); }
-    else $('#live').className = 'live off'; }
+  try { const j = await api('/api/s/' + route.id); setState(j); $('#live').className = 'live ' + (sseOK ? 'on' : ''); return 'ok'; }
+  catch (e) {
+    if (e.status === 404) {
+      const listed = LS.get('pz-mine', []).some(x => x.id === route.id);
+      app.innerHTML = `<div class="card"><h1>Session not found</h1><p>This session may have been deleted.</p><div class="row" style="margin-top:12px">${listed ? `<button type="button" class="btn sec" id="deadrm">Remove from this device</button>` : ''}<a class="btn" href="${HOME}">Go home</a></div></div>`;
+      if (listed) $('#deadrm').onclick = () => { if (confirm('Remove this session from this device’s list? This only hides it here.')) { forgetSession(route.id); go(HOME); } };
+      stopLive(); return 'gone';
+    }
+    if (e.status === 403) {
+      app.innerHTML = `<div class="card"><h1>Organizer link not valid</h1><p>The key in this link is wrong. <a href="${sl(route.id)}">Open the player view</a></p></div>`;
+      stopLive(); return 'forbidden';
+    }
+    const msg = (e && e.message) || 'No connection. Check your signal and try again.';
+    if (S && S.id === route.id) { $('#live').className = 'live off'; return 'error'; }
+    app.innerHTML = `<div class="card"><h1>Couldn’t load this session</h1><p>${esc(msg)}</p><div class="row" style="margin-top:12px"><button type="button" class="btn" id="loadretry">Try again</button><a class="btn sec" href="${HOME}">Go home</a></div></div>`;
+    $('#loadretry').onclick = () => { load().then(st => { if (st === 'ok' && route.view !== 'print') startLive(); }); };
+    $('#live').className = 'live off'; return 'error';
+  }
 }
 let lastLoad = 0, autoBusy = false;
 function setState(j) {
@@ -633,8 +647,66 @@ function showImportNotes(notes) {
   const close = () => { modal.hidden = true; modal.innerHTML = ''; };
   $('#impok').onclick = close; modal.onclick = e => { if (e.target === modal) close(); };
 }
-function rememberSession(id, key, name) { const l = LS.get('pz-mine', []).filter(x => x.id !== id); l.unshift({ id, key, name, at: Date.now() }); LS.set('pz-mine', l.slice(0, 30)); }
-function forgetSession(id) { LS.set('pz-mine', LS.get('pz-mine', []).filter(x => x.id !== id)); }
+function rememberSession(id, key, name) {
+  if (!id) return;
+  const l = LS.get('pz-mine', []).filter(x => x.id !== id);
+  l.unshift({ id, key, name: name || 'Session', at: Date.now() });
+  LS.set('pz-mine', l.slice(0, 30));
+  if (key) LS.set('pz-key-' + id, key);
+}
+function forgetSession(id) {
+  LS.set('pz-mine', LS.get('pz-mine', []).filter(x => x.id !== id));
+  try { localStorage.removeItem('pz-key-' + id); localStorage.removeItem('pz-me-' + id); } catch (e) { }
+}
+function confirmForget(s) {
+  const name = (s && s.name) || 'this session';
+  if (!confirm('Remove “' + name + '” from this device’s list? This only hides it here. The session is not deleted, and anyone with the link can still open it.')) return;
+  forgetSession(s.id);
+  renderHome();
+}
+function mineRow(s, state) {
+  const date = s.at ? new Date(s.at).toLocaleDateString() : '';
+  let sub = `<span class="small muted">${esc(date)}</span>`;
+  if (state === 'gone') sub = `<span class="small minerow-gone">No longer available</span>`;
+  if (state === 'error') sub = `<span class="small muted">Couldn’t check this session</span>`;
+  const rm = `<button type="button" class="btn sec sm minerm" data-forget="${esc(s.id)}" aria-label="Remove ${esc(s.name || 'session')} from this device">×</button>`;
+  const links = state === 'gone'
+    ? `<button type="button" class="btn sm sec" data-forget="${esc(s.id)}">Remove</button>`
+    : `<a class="btn sm" href="${sl(s.id, 'admin', s.key)}">Organize</a><a class="btn sec sm" href="${sl(s.id)}">Player view</a>${rm}`;
+  return `<div class="row minerow" data-sid="${esc(s.id)}"><span class="grow"><b>${esc(s.name || 'Session')}</b><br>${sub}</span><span class="mineacts">${links}</span></div>`;
+}
+function bindMineList() {
+  app.querySelectorAll('[data-forget]').forEach(b => {
+    b.onclick = ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const id = b.getAttribute('data-forget');
+      const s = LS.get('pz-mine', []).find(x => x.id === id) || { id, name: 'this session' };
+      confirmForget(s);
+    };
+  });
+}
+async function refreshMineList() {
+  if (!REMOTE || !window.PLRemote || !window.PLRemote.rpc) return;
+  const mine = LS.get('pz-mine', []);
+  await Promise.all(mine.map(async s => {
+    const rowEl = app.querySelector('.minerow[data-sid="' + s.id + '"]');
+    try {
+      const row = await window.PLRemote.rpc('pl_get_session', { p_id: s.id });
+      if (!row) { if (rowEl) rowEl.outerHTML = mineRow(s, 'gone'); }
+      else {
+        if (row.name && row.name !== s.name) {
+          const l = LS.get('pz-mine', []); const it = l.find(x => x.id === s.id);
+          if (it) { it.name = row.name; LS.set('pz-mine', l); s = it; }
+        }
+        if (rowEl) rowEl.outerHTML = mineRow(s, 'ok');
+      }
+    } catch (e) {
+      if (e && e.status === 404) { if (rowEl) rowEl.outerHTML = mineRow(s, 'gone'); }
+      else if (rowEl) rowEl.outerHTML = mineRow(s, 'error');
+    }
+  }));
+  bindMineList();
+}
 
 // ---------- TV
 function renderTV() {
@@ -664,7 +736,9 @@ function renderHome() {
   <p class="small muted">You'll get a private organizer link and a player link to share. No accounts.</p>
   <div class="row"><button class="btn sec sm" id="demo">Try a demo session</button><label class="btn sec sm" for="csvfile">⬆ Import CSV</label><input id="csvfile" class="file-sr" type="file" accept=".csv,text/csv,text/plain" aria-label="Import CSV"></div>
   <p class="small muted">Have results from an earlier session? Import the CSV — it opens as a new session.</p></div>
-  ${mine.length ? `<div class="card"><h2 style="margin-top:0">Your sessions on this device</h2>${mine.map(s => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow"><b>${esc(s.name)}</b><br><span class="small muted">${new Date(s.at).toLocaleDateString()}</span></span><a class="btn sm" href="${sl(s.id, 'admin', s.key)}">Organize</a><a class="btn sec sm" href="${sl(s.id)}">Player view</a></div>`).join('')}</div>` : ''}`;
+  ${mine.length ? `<div class="card" id="minelist"><h2 style="margin-top:0">Your sessions on this device</h2><p class="small muted">This list lives on this phone or computer. Removing an entry here does not delete the session for anyone else.</p>${mine.map(s => mineRow(s)).join('')}</div>` : ''}`;
+  bindMineList();
+  if (REMOTE && mine.length) refreshMineList();
   $('#create').onclick = async () => { const name = $('#newname').value.trim() || 'Pickleball Zero'; const j = await api('/api/sessions', { method: 'POST', body: JSON.stringify({ name }) }); rememberSession(j.id, j.key, name); go(sl(j.id, 'admin', j.key)); };
   const fi = $('#csvfile'); if (fi) fi.onchange = () => { if (fi.files && fi.files[0]) importCsvFile(fi.files[0]).finally(() => { fi.value = ''; }); };
   $('#demo').onclick = async () => {
@@ -697,15 +771,14 @@ function boot() {
   if (route.view === 'home') { renderHome(); return; }
   KEY = route.key;
   if (route.view === 'admin' && !KEY) { app.innerHTML = `<div class="card"><h1>Organizer key missing</h1><p>Open the full organizer link (it ends in <code>?key=…</code>). <a href="${sl(route.id)}">Player view</a></p></div>`; return; }
-  if (route.view === 'admin') { const l = LS.get('pz-mine', []); if (!l.some(x => x.id === route.id)) rememberSession(route.id, KEY, 'Session'); }
-  load().then(() => {
-    if (route.view === 'admin' && S) rememberSession(route.id, KEY, S.name);
+  load().then(st => {
+    if (st === 'ok' && route.view === 'admin' && S) rememberSession(route.id, KEY, S.name);
+    if (st === 'ok' && route.view !== 'print') startLive();
     let notes = null;
     try { notes = JSON.parse(sessionStorage.getItem('pz-import-notes') || 'null'); sessionStorage.removeItem('pz-import-notes'); } catch (e) { }
     if (!notes && S && S.importNotes) notes = S.importNotes;
     if (notes && notes.length) showImportNotes(notes);
   });
-  if (route.view !== 'print') startLive();
 }
 if (LOCAL || REMOTE) window.addEventListener('hashchange', () => { document.body.classList.remove('tv'); S = null; stopLive(); boot(); });
 boot();

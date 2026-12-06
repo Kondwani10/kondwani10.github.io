@@ -22,6 +22,8 @@ Pick a format on the board before round 1 (or in Settings). You can switch mid-s
 
 **Match length** (board before round 1, or Settings): single game, best of 3 or best of 5. Medal/finale games can have their own length, and each court's match can be changed before it is scored. A series is entered one game at a time (the +11/+6 chips work per game). Standings count match wins; every game's score feeds points scored and point differential. Next round and End session wait for undecided series. Changing the length applies to rounds that haven't started. CSV export adds `bestof` and `games` columns; older files still import. /live/ needs migration `005_best_of_series.sql`.
 
+The multi-phone home page keeps a private list of sessions opened on that device. A missing session is marked “no longer available.” You can remove any entry from the list (it is not deleted for anyone else).
+
 ## Releasing
 
 Run `node tools/bump-version.js` before every push. It stamps a new build version into `version.json`, the pages and every script/style link, syncs the shared files into `live/`, and rebuilds `offline.html`. Open pages check `version.json` and show a tap-to-refresh bar when a newer build exists; it never reloads by itself. To show a short maintenance notice, run `node tools/bump-version.js --message "text"` (and `--clear-message` to remove it); you can also edit `version.json` directly and push, no code change needed.
